@@ -198,46 +198,56 @@ export default function ProjectList() {
 
       <section className="data-section">
         <Table<Project>
+          className="project-table"
+          tableLayout="fixed"
           rowKey="project_id"
           loading={loading}
           dataSource={projects}
-          scroll={{ x: 1500 }}
+          scroll={{ x: 1320 }}
           locale={{ emptyText: '暂无项目。请先从云效同步 Bug，或手动添加项目。' }}
           columns={[
             {
               title: '云效项目',
               dataIndex: 'name',
+              width: 200,
               render: (name: string, project: Project) => (
                 <div>
-                  <strong>{name}</strong>
-                  <div style={{ color: 'var(--muted)', fontSize: 12 }}>{project.project_id}</div>
+                  <strong className="project-table-text" title={name}>{name}</strong>
+                  <div className="project-table-text project-table-id" title={project.project_id}>{project.project_id}</div>
                 </div>
               ),
             },
-            { title: 'Bug 数量', dataIndex: 'bug_count', width: 100 },
+            { title: 'Bug 数量', dataIndex: 'bug_count', width: 88, align: 'right' },
             {
               title: '本地仓库',
               dataIndex: 'repo_path',
+              ellipsis: true,
               render: (path?: string) => path || <Tag>未绑定</Tag>,
             },
             {
               title: '修复分支',
               dataIndex: 'branch',
-              render: (branch?: string) => (branch ? <Tag color="processing">{branch}</Tag> : '—'),
+              width: 150,
+              ellipsis: true,
+              render: (branch?: string) => (branch ? <Tag color="processing" title={branch}>{branch}</Tag> : '—'),
             },
             {
               title: '验证命令',
               dataIndex: 'test_command',
+              width: 160,
+              ellipsis: true,
               render: (command?: string) => command || '未配置',
             },
             {
               title: '预览命令',
               dataIndex: 'preview_command',
+              width: 160,
+              ellipsis: true,
               render: (command?: string) => command || '未配置',
             },
             {
               title: '开发入口',
-              width: 420,
+              width: 240,
               render: (_: unknown, project: Project) =>
                 project.repo_path && project.preview_port ? (
                   <ProjectDevelopment
@@ -250,9 +260,9 @@ export default function ProjectList() {
             },
             {
               title: '操作',
-              width: 240,
+              width: 140,
               render: (_: unknown, project: Project) => (
-                <Space>
+                <Space direction="vertical" size={8}>
                   <Button size="small" icon={<Pencil />} onClick={() => edit(project)}>
                     配置仓库
                   </Button>

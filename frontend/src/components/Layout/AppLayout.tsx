@@ -178,7 +178,7 @@ const AppLayout: React.FC = () => {
           />
         </Header>}
 
-        <Content className={`app-content${isWorkspace ? ' workspace-content' : ''}`} id="main-content" tabIndex={-1}>
+        <Content className={`app-content${isWorkspace ? ' workspace-content' : ''}${location.pathname === '/bugs' ? ' bug-list-content' : ''}`} id="main-content" tabIndex={-1}>
           <div className="app-content-inner"><Outlet /></div>
         </Content>
       </Layout>

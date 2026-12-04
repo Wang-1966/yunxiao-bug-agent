@@ -536,8 +536,11 @@
   color: var(--ft-sys-text-on-accent) !important;
   box-shadow: none !important;
   height: 24px !important;
-  padding: 0 18px 0 0 !important;
+  padding: 0 22px 0 0 !important;
 }
+.yunxiao-status-select .ant-select-selection-item,
+.yunxiao-status-select .ant-select-selection-placeholder { padding-inline-end: 0 !important; }
+.yunxiao-status-select .ant-select-arrow { inset-inline-end: 4px; }
 .yunxiao-status-select .ant-select-selection-item,
 .yunxiao-status-select .ant-select-selection-placeholder,
 .yunxiao-status-select .ant-select-arrow { color: var(--ft-sys-text-on-accent) !important; }
@@ -729,6 +732,34 @@
 .ant-empty { padding: 20px 0; }
 .ant-empty-description { color: var(--muted); }
 
+/* 列表高度由工作区约束，表头与分页保留在滚动区外。 */
+.bug-list-content.app-content { display: flex; overflow: hidden; }
+.bug-list-content > .app-content-inner,
+.bug-list-page { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.bug-list-page .filter-toolbar { flex-shrink: 0; }
+.bug-list-page .data-section { margin-bottom: 0; }
+.bug-list-page .data-section,
+.bug-list-page .ant-table-wrapper,
+.bug-list-page .ant-spin-nested-loading,
+.bug-list-page .ant-spin-container,
+.bug-list-page .ant-table,
+.bug-list-page .ant-table-container,
+.bug-list-page .ant-table-body {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.bug-list-page .ant-table-header,
+.bug-list-page .ant-pagination { flex-shrink: 0; }
+.bug-list-page .ant-table-pagination.ant-pagination { margin: 8px 12px; }
+.bug-list-page .ant-table-body { overscroll-behavior: contain; }
+
+/* 项目表格 */
+.project-table-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-table-id { color: var(--muted); font-size: 12px; }
+.project-table .ant-table-cell-ellipsis .ant-tag { display: inline-block; max-width: 100%; margin-inline-end: 0; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+
 /* 筛选工具栏 */
 .filter-toolbar {
   display: flex;
@@ -910,6 +941,7 @@
 /* Bug 链接与详情抽屉 */
 .bug-link { color: var(--ft-sys-accent-strong); text-decoration: none; overflow-wrap: anywhere; font-weight: 550; }
 .bug-link:hover { color: var(--primary-hover); }
+.bug-list-page .ant-table-cell-ellipsis > a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bug-drawer-content { padding-bottom: 24px; }
 .bug-detail-drawer .ant-drawer-content-wrapper { box-shadow: var(--ft-shadow-lg); }
 .bug-detail-drawer .ant-drawer-header {
@@ -918,8 +950,6 @@
   padding-block: 0;
   border-bottom: 1px solid var(--border);
 }
-.bug-row-actions { display: grid; grid-template-columns: 112px 72px; align-items: center; gap: 8px; }
-.bug-row-actions > .ant-btn { justify-self: start; }
 .agent-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .agent-row-actions > div:first-child { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .agent-task-controls { display: flex; align-items: center; gap: 8px; }
@@ -932,7 +962,9 @@
   margin-bottom: 24px;
   box-shadow: var(--card-shadow);
 }
-.bug-summary h2 { font-size: 20px; margin-bottom: 20px; overflow-wrap: anywhere; }
+.bug-summary-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.bug-summary-heading h2 { flex: 1; min-width: min(240px, 100%); font-size: 20px; overflow-wrap: anywhere; }
+.bug-summary-heading > .ant-btn { flex-shrink: 0; }
 .bug-description h2 { margin-bottom: 14px; }
 .rich-description {
   background: var(--surface);

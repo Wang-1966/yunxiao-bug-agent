@@ -12,7 +12,7 @@ import {
   message,
   Drawer,
 } from 'antd';
-import { Plus, RefreshCw, CirclePlay, ExternalLink } from 'lucide-react';
+import { Plus, RefreshCw, CirclePlay } from 'lucide-react';
 import { bugService } from '../../services/bugService';
 import BugLink from './BugLink';
 import BugDetail from './BugDetail';
@@ -260,6 +260,7 @@ const BugList: React.FC = () => {
       title: '悬赏标题',
       dataIndex: 'title',
       key: 'title',
+      ellipsis: true,
       render: (_: string, bug: Bug) => (
         <BugLink
           bug={bug}
@@ -283,7 +284,8 @@ const BugList: React.FC = () => {
       dataIndex: 'source_project',
       key: 'source_project',
       width: 160,
-      render: (project?: string) => (project ? <Link to="/projects">{project}</Link> : '-'),
+      ellipsis: true,
+      render: (project?: string) => (project ? <Link to="/projects" title={project}>{project}</Link> : '-'),
     },
     {
       title: '云效状态',
@@ -331,45 +333,27 @@ const BugList: React.FC = () => {
     {
       title: '操作',
       key: 'action',
-      width: 220,
+      width: 100,
       render: (_: any, record: Bug) => (
-        <div className="bug-row-actions">
-          <div>
-            {record.source === 'yunxiao' &&
-              record.source_url?.startsWith('https://devops.aliyun.com/') && (
-                <Button
-                  type="link"
-                  size="small"
-                  icon={<ExternalLink />}
-                  href={record.source_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`在新标签页查看云效原单：${record.title}`}
-                >
-                  云效原单
-                </Button>
-              )}
-          </div>
-          <Button
-            type="link"
-            size="small"
-            icon={<CirclePlay />}
-            onClick={() => handleSubmitTask(record.bug_id)}
-            loading={submitting.includes(record.bug_id)}
-            disabled={
-              !['pending', 'failed'].includes(record.status) ||
-              ['已修复', '已关闭', '暂不修复'].includes(record.source_status || '')
-            }
-          >
-            修复
-          </Button>
-        </div>
+        <Button
+          type="link"
+          size="small"
+          icon={<CirclePlay />}
+          onClick={() => handleSubmitTask(record.bug_id)}
+          loading={submitting.includes(record.bug_id)}
+          disabled={
+            !['pending', 'failed'].includes(record.status) ||
+            ['已修复', '已关闭', '暂不修复'].includes(record.source_status || '')
+          }
+        >
+          修复
+        </Button>
       ),
     },
   ];
 
   return (
-    <div>
+    <div className="bug-list-page">
       <div className="filter-toolbar">
         <Search
           placeholder="搜索 Bug"
@@ -429,7 +413,7 @@ const BugList: React.FC = () => {
       </div>
       <section className="data-section">
         <Table
-          scroll={{ x: 1070 }}
+          scroll={{ x: 1070, y: '100%' }}
           columns={columns}
           dataSource={bugs}
           rowKey="bug_id"

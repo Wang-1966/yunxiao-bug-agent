@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { Alert, Button, Descriptions, Image, Skeleton, Tag } from 'antd';
-import { ArrowLeft, Download, RotateCw } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, RotateCw } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import axios from 'axios';
 import DOMPurify from 'dompurify';
@@ -129,7 +129,21 @@ export default function BugDetail({
         bug && (
           <>
             <section className="bug-summary">
-              <h2>{bug.title}</h2>
+              <div className="bug-summary-heading">
+                <h2>{bug.title}</h2>
+                {bug.source === 'yunxiao' &&
+                  bug.source_url?.startsWith('https://devops.aliyun.com/') && (
+                    <Button
+                      icon={<ExternalLink />}
+                      href={bug.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`在新标签页查看云效原单：${bug.title}`}
+                    >
+                      云效原单
+                    </Button>
+                  )}
+              </div>
               <Descriptions
                 column={{ xs: 1, sm: 2, lg: 3 }}
                 items={[

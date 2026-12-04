@@ -1,16 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Dropdown, Progress, Space, Tag, Tooltip } from 'antd';
-import {
-  StopOutlined,
-  ReloadOutlined,
-  DeleteOutlined,
-  DownOutlined,
-  BranchesOutlined,
-  FileTextOutlined,
-  CodeOutlined,
-  EyeOutlined,
-} from '@ant-design/icons';
+import { Square, RotateCw, Trash2, ChevronDown, GitBranch, FileText, Code, Eye } from 'lucide-react';
 import type { AgentStatus, Bug } from '../../types';
 import { getStatusLabel } from '../../utils/statusLabels';
 import { AgentAvatar, resolveAgentPersona } from '../Shared/AgentAvatar';
@@ -163,14 +154,14 @@ export const AgentWorkstationCard: React.FC<AgentWorkstationCardProps> = ({
               {agent.repair_branch && (
                 <Tooltip title={`工作树路径：${agent.worktree_path || '-'}`}>
                   <span className="telemetry-chip">
-                    <BranchesOutlined /> {agent.repair_branch}
+                    <GitBranch /> {agent.repair_branch}
                   </span>
                 </Tooltip>
               )}
               {!!agent.modified_files?.length && (
                 <Tooltip title={agent.modified_files.join('、')}>
                   <span className="telemetry-chip">
-                    <FileTextOutlined /> 已改 {agent.modified_files.length} 个文件
+                    <FileText /> 已改 {agent.modified_files.length} 个文件
                   </span>
                 </Tooltip>
               )}
@@ -211,7 +202,7 @@ export const AgentWorkstationCard: React.FC<AgentWorkstationCardProps> = ({
             <Button
               size="small"
               type="text"
-              icon={<CodeOutlined />}
+              icon={<Code />}
               onClick={() => navigate(`/agents/${encodeURIComponent(agent.agent_id)}`)}
             >
               打开会话
@@ -223,7 +214,7 @@ export const AgentWorkstationCard: React.FC<AgentWorkstationCardProps> = ({
               <Button
                 size="small"
                 type={isWaitingAction ? 'primary' : 'default'}
-                icon={<EyeOutlined />}
+                icon={<Eye />}
                 onClick={() => onReview(agent.agent_id)}
               >
                 {agent.status === 'awaiting_plan_confirmation'
@@ -238,7 +229,7 @@ export const AgentWorkstationCard: React.FC<AgentWorkstationCardProps> = ({
               <Space.Compact size="small">
                 <Button
                   size="small"
-                  icon={<ReloadOutlined />}
+                  icon={<RotateCw />}
                   loading={retrying}
                   disabled={retryDisabled}
                   title="从失败的阶段继续，复用已有工作树和分析结果"
@@ -254,7 +245,7 @@ export const AgentWorkstationCard: React.FC<AgentWorkstationCardProps> = ({
                     onClick: () => onRetry(agent, true),
                   }}
                 >
-                  <Button size="small" icon={<DownOutlined />} disabled={retryDisabled} />
+                  <Button size="small" icon={<ChevronDown />} disabled={retryDisabled} />
                 </Dropdown>
               </Space.Compact>
             )}
@@ -263,7 +254,7 @@ export const AgentWorkstationCard: React.FC<AgentWorkstationCardProps> = ({
               <Button
                 size="small"
                 danger
-                icon={<StopOutlined />}
+                icon={<Square />}
                 loading={stopping}
                 onClick={() => onStop(agent.agent_id)}
               >
@@ -275,7 +266,7 @@ export const AgentWorkstationCard: React.FC<AgentWorkstationCardProps> = ({
               <Button
                 size="small"
                 danger
-                icon={<DeleteOutlined />}
+                icon={<Trash2 />}
                 loading={deleting}
                 disabled={stopping}
                 onClick={() => onDelete(agent)}

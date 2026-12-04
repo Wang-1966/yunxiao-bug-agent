@@ -14,7 +14,7 @@ import {
   Tag,
   message,
 } from 'antd';
-import { DownOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { ChevronDown, Pencil, Plus, RotateCw } from 'lucide-react';
 import {
   projectService,
   type Project,
@@ -184,15 +184,8 @@ export default function ProjectList() {
 
   return (
     <div>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">🗂️ REPOSITORY BINDINGS</div>
-          <h1>项目与代码仓库绑定</h1>
-          <p className="page-subtitle">
-            配置本地 Git 仓库、验证命令与预览入口端口，让 Agent 在独立工作树中安全动刀与拉起预览
-          </p>
-        </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => edit(null)}>
+      <div className="page-actions">
+        <Button type="primary" icon={<Plus />} onClick={() => edit(null)}>
           添加项目
         </Button>
       </div>
@@ -260,7 +253,7 @@ export default function ProjectList() {
               width: 240,
               render: (_: unknown, project: Project) => (
                 <Space>
-                  <Button size="small" icon={<EditOutlined />} onClick={() => edit(project)}>
+                  <Button size="small" icon={<Pencil />} onClick={() => edit(project)}>
                     配置仓库
                   </Button>
                   {project.repo_path && (
@@ -331,7 +324,7 @@ export default function ProjectList() {
                 {branchStatus && (
                   <div
                     role={branchError ? 'alert' : 'status'}
-                    style={branchError ? { color: '#ff4d4f' } : undefined}
+                    style={branchError ? { color: 'var(--ft-sys-status-error-text)' } : undefined}
                   >
                     {branchStatus}
                   </div>
@@ -375,11 +368,11 @@ export default function ProjectList() {
                     if (!visible) setBranchSearch('');
                   }}
                 >
-                  <Input id="project-branch" suffix={<DownOutlined aria-hidden />} />
+                  <Input id="project-branch" suffix={<ChevronDown aria-hidden />} />
                 </AutoComplete>
               </Form.Item>
               <Button
-                icon={<ReloadOutlined />}
+                icon={<RotateCw />}
                 loading={branchesLoading}
                 disabled={!repoPath?.trim()}
                 title="刷新本地分支"

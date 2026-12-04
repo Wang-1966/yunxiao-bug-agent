@@ -1,0 +1,32 @@
+@layer base {
+  * { box-sizing: border-box; }
+  :root {
+    font-family: var(--ft-font-family);
+    font-size: 14px;
+    font-synthesis: none;
+    color: var(--ft-sys-text-primary);
+    background: var(--ft-shell-bg);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ft-comp-scrollbar-thumb) var(--ft-comp-scrollbar-track);
+  }
+  body { margin: 0; min-width: 320px; background: var(--ft-canvas-bg); color: var(--ft-sys-text-primary); }
+  #root { height: 100vh; height: 100dvh; width: 100%; }
+  h1, h2, h3 { color: var(--ft-sys-text-primary); text-wrap: balance; }
+  h1 { margin: 0; font-size: 22px; line-height: 1.35; font-weight: 600; }
+  h2 { margin: 0; font-size: 16px; line-height: 1.5; font-weight: 600; }
+  p { margin: 0; }
+  a { color: var(--ft-sys-accent-strong); }
+  button, input, textarea, select { font: inherit; }
+  :focus-visible { outline: 2px solid var(--ft-brand); outline-offset: 2px; }
+  ::selection { background: var(--ft-brand-soft-border); color: var(--ft-sys-text-primary); }
+  kbd { background: var(--ft-sys-kbd-bg); border: 1px solid var(--ft-sys-kbd-border); color: var(--ft-sys-kbd-text); border-radius: var(--ft-radius-xs); padding: 1px 4px; }
+  time, .ant-statistic, .ant-badge, .stage-timing-duration, .telemetry-chip { font-variant-numeric: tabular-nums; }
+  @media (pointer: coarse), (prefers-contrast: more), (forced-colors: active) {
+    :root { scrollbar-width: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+}

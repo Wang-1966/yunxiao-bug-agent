@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Skeleton, Space, message } from 'antd';
-import { PlayCircleOutlined, ReloadOutlined } from '@ant-design/icons';
+import { CirclePlay, RotateCw } from 'lucide-react';
 import axios from 'axios';
 import type { Bug, BugSupplement, RichInputValue } from '../../types';
 import { bugService } from '../../services/bugService';
@@ -77,7 +77,7 @@ export default function BugSupplementEditor({ bug, onStarted, onDirtyChange }: P
   return <section className="bug-supplement">
     <h2>补充修复信息</h2>
     <p className="description-empty">补充信息仅用于本地修复，从云效同步后仍会保留。</p>
-    {error ? <Alert type="error" showIcon message={error} action={<Button icon={<ReloadOutlined />} onClick={() => setReload((value) => value + 1)}>重试</Button>} /> : !saved ? <Skeleton active paragraph={{ rows: 3 }} /> : <>
+    {error ? <Alert type="error" showIcon message={error} action={<Button icon={<RotateCw />} onClick={() => setReload((value) => value + 1)}>重试</Button>} /> : !saved ? <Skeleton active paragraph={{ rows: 3 }} /> : <>
       {saved.image_warning && <Alert type="warning" showIcon message={saved.image_warning} />}
       <label htmlFor="bug-supplement-notes">补充说明（选填）</label>
       <RichInput id="bug-supplement-notes" value={draft} onChange={setDraft} disabled={saving}
@@ -86,7 +86,7 @@ export default function BugSupplementEditor({ bug, onStarted, onDirtyChange }: P
       {!canStart && <p className="description-empty">当前状态不能启动新修复。保存的新资料会在下一轮启动时使用。</p>}
       <Space wrap>
         <Button disabled={(!dirty && !saved.image_warning) || saving || reading} onClick={() => void save(false)}>保存补充信息</Button>
-        <Button type="primary" icon={<PlayCircleOutlined />} disabled={!canStart || saving || reading} loading={saving} onClick={() => void save(true)}>保存并开始修复</Button>
+        <Button type="primary" icon={<CirclePlay />} disabled={!canStart || saving || reading} loading={saving} onClick={() => void save(true)}>保存并开始修复</Button>
         <span className="description-empty">{reading ? '正在读取图片…' : dirty ? '有未保存的修改' : '已保存'}</span>
       </Space>
     </>}

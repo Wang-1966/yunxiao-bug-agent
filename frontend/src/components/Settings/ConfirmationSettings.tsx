@@ -14,15 +14,7 @@ import {
   Collapse,
   Input,
 } from 'antd';
-import {
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  ThunderboltOutlined,
-  SafetyOutlined,
-  ExperimentOutlined,
-  ReloadOutlined,
-  SaveOutlined,
-} from '@ant-design/icons';
+import { CircleCheck, CircleX, Zap, ShieldCheck, FlaskConical, RotateCw, Save } from 'lucide-react';
 
 const { Panel } = Collapse;
 const { TextArea } = Input;
@@ -139,13 +131,6 @@ export const ConfirmationSettings: React.FC = () => {
 
   return (
     <div style={{ maxWidth: 1000, margin: '0 auto', padding: '24px' }}>
-      <div style={{ marginBottom: 24 }}>
-        <h2 style={{ marginBottom: 8 }}>方案确认策略</h2>
-        <p style={{ color: 'var(--muted)', marginBottom: 0 }}>
-          配置 Agent 在完成分析后是否需要用户确认修复方案
-        </p>
-      </div>
-
       {/* 确认模式选择 */}
       <Card style={{ marginBottom: 24 }}>
         <h3 style={{ marginBottom: 16 }}>确认模式</h3>
@@ -157,7 +142,7 @@ export const ConfirmationSettings: React.FC = () => {
           <Space direction="vertical" size="middle" style={{ width: '100%' }}>
             <Radio value="always">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <SafetyOutlined style={{ fontSize: 16, color: '#52c41a' }} />
+                <ShieldCheck style={{ fontSize: 16, color: 'var(--ft-sys-status-success-text)' }} />
                 <strong>总是确认（保守）</strong>
               </div>
               <div style={{ marginLeft: 24, color: 'var(--muted)', fontSize: 13 }}>
@@ -167,7 +152,7 @@ export const ConfirmationSettings: React.FC = () => {
 
             <Radio value="smart">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <ExperimentOutlined style={{ fontSize: 16, color: '#1890ff' }} />
+                <FlaskConical style={{ fontSize: 16, color: 'var(--ft-sys-status-info-text)' }} />
                 <strong>智能确认（推荐）</strong>
                 <Tag color="blue">默认</Tag>
               </div>
@@ -178,7 +163,7 @@ export const ConfirmationSettings: React.FC = () => {
 
             <Radio value="never">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <ThunderboltOutlined style={{ fontSize: 16, color: '#faad14' }} />
+                <Zap style={{ fontSize: 16, color: 'var(--ft-sys-status-warning-text)' }} />
                 <strong>从不确认（激进）</strong>
               </div>
               <div style={{ marginLeft: 24, color: 'var(--muted)', fontSize: 13 }}>
@@ -335,7 +320,7 @@ export const ConfirmationSettings: React.FC = () => {
               <Space direction="vertical" size="middle" style={{ width: '100%' }}>
                 <div>
                   <h4 style={{ marginBottom: 8 }}>
-                    <CheckCircleOutlined style={{ color: '#52c41a' }} /> 自动批准模式
+                    <CircleCheck style={{ color: 'var(--ft-sys-status-success-text)' }} /> 自动批准模式
                   </h4>
                   <p style={{ color: 'var(--muted)', fontSize: 12, marginBottom: 8 }}>
                     仅旧报告：匹配这些标题模式可自动执行；新报告仍检查实际风险（正则表达式，每行一个）
@@ -357,7 +342,7 @@ export const ConfirmationSettings: React.FC = () => {
 
                 <div>
                   <h4 style={{ marginBottom: 8 }}>
-                    <CloseCircleOutlined style={{ color: '#ff4d4f' }} /> 强制确认模式
+                    <CircleX style={{ color: 'var(--ft-sys-status-error-text)' }} /> 强制确认模式
                   </h4>
                   <p style={{ color: 'var(--muted)', fontSize: 12, marginBottom: 8 }}>
                     匹配这些模式的 bug 标题将强制确认（正则表达式，每行一个）
@@ -384,13 +369,13 @@ export const ConfirmationSettings: React.FC = () => {
 
       {/* 操作按钮 */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Button icon={<ReloadOutlined />} onClick={resetConfig} loading={saving}>
+        <Button icon={<RotateCw />} onClick={resetConfig} loading={saving}>
           重置为默认
         </Button>
 
         <Button
           type="primary"
-          icon={<SaveOutlined />}
+          icon={<Save />}
           onClick={saveConfig}
           loading={saving}
           size="large"

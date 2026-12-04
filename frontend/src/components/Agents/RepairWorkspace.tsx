@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Alert, Button, Spin, Tag, message } from 'antd';
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { ArrowLeft } from 'lucide-react';
 import axios from 'axios';
 import { agentService } from '../../services/agentService';
 import { getStatusLabel } from '../../utils/statusLabels';
@@ -52,7 +52,7 @@ function Workspace({ agentId }: { agentId: string }) {
   const newerAgent = agent?.current_bug?.assigned_agent_id;
   return <div className="repair-workspace">
     <header className="repair-workspace-header">
-      <Link to="/agents" className="repair-workspace-back" aria-label="返回修复列表"><ArrowLeftOutlined /></Link>
+      <Link to="/agents" className="repair-workspace-back" aria-label="返回修复列表"><ArrowLeft /></Link>
       <div className="repair-workspace-title">
         <h1>{agent?.current_bug?.title || '修复工作台'}</h1>
         <div className="repair-workspace-meta">

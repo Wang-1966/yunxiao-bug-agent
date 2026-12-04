@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  SearchOutlined,
-  BulbOutlined,
-  ToolOutlined,
-  ExperimentOutlined,
-  TrophyOutlined,
-  CheckOutlined,
-  CloseOutlined,
-  LoadingOutlined,
-} from '@ant-design/icons';
+import { Search, Lightbulb, Wrench, FlaskConical, Trophy, Check, X, LoaderCircle } from 'lucide-react';
 
 export interface QuestStep {
   key: string;
@@ -25,35 +16,35 @@ export const QUEST_STEPS: QuestStep[] = [
     title: '线索侦察',
     subtitle: '拉取工作树与根因推理',
     caption: ['拉取工作树', '根因推理'],
-    icon: <SearchOutlined />,
+    icon: <Search />,
   },
   {
     key: 'propose',
     title: '蓝图会审',
     subtitle: '生成方案与人工拍板',
     caption: ['生成方案', '人工拍板'],
-    icon: <BulbOutlined />,
+    icon: <Lightbulb />,
   },
   {
     key: 'fix',
     title: '手术改码',
     subtitle: '实施补丁与修改文件',
     caption: ['实施补丁', '修改文件'],
-    icon: <ToolOutlined />,
+    icon: <Wrench />,
   },
   {
     key: 'verify',
     title: '试炼验证',
     subtitle: '自动构建与测试闯关',
     caption: ['自动构建', '测试闯关'],
-    icon: <ExperimentOutlined />,
+    icon: <FlaskConical />,
   },
   {
     key: 'confirm',
     title: '验收通关',
     subtitle: '人工审查与分支交付',
     caption: ['人工审查', '分支交付'],
-    icon: <TrophyOutlined />,
+    icon: <Trophy />,
   },
 ];
 
@@ -130,11 +121,11 @@ export const QuestPipeline: React.FC<QuestPipelineProps> = ({
               <div className="quest-step-rail">
                 <div className="quest-node">
                   {stepStatus === 'done' ? (
-                    <CheckOutlined />
+                    <Check />
                   ) : stepStatus === 'error' ? (
-                    <CloseOutlined />
+                    <X />
                   ) : stepStatus === 'current' ? (
-                    <LoadingOutlined spin />
+                    <LoaderCircle />
                   ) : (
                     step.icon
                   )}

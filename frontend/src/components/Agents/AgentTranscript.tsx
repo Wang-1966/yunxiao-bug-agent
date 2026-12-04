@@ -7,7 +7,7 @@ import RepairReview from './RepairReview';
 import RepairSummary from './RepairSummary';
 import BugInputMessage from './BugInputMessage';
 import AnalysisDecisions from './AnalysisDecisions';
-import { ArrowDownOutlined, ArrowUpOutlined, BulbOutlined, CloseCircleOutlined, CodeOutlined, ExclamationCircleOutlined, LoadingOutlined, RightOutlined, RobotOutlined, StopOutlined } from '@ant-design/icons';
+import { ArrowDown, ArrowUp, Lightbulb, CircleX, Code, CircleAlert, LoaderCircle, ChevronRight, Bot, Square } from 'lucide-react';
 import { agentService } from '../../services/agentService';
 import api from '../../services/api';
 import { getStatusLabel } from '../../utils/statusLabels';
@@ -19,7 +19,7 @@ const HIDDEN = /^模型请求 \d+：正在流式生成/;
 
 const AssistantMessage: React.FC<{ children: React.ReactNode; live?: boolean }> = ({ children, live }) => (
   <div className="conversation-assistant-message">
-    <div className="conversation-agent-mark" aria-hidden="true"><RobotOutlined /></div>
+    <div className="conversation-agent-mark" aria-hidden="true"><Bot /></div>
     <div className="conversation-assistant-body">
       <div className="conversation-speaker">修复助手{live && <span>正在回复</span>}</div>
       <div className="transcript-assistant" aria-live={live ? 'polite' : undefined}>{children}</div>
@@ -30,7 +30,7 @@ const AssistantMessage: React.FC<{ children: React.ReactNode; live?: boolean }> 
 const Thinking: React.FC<{ text: string; title: string; live?: boolean }> = ({ text, title, live }) => {
   return (
     <details className={`transcript-thinking${live ? ' is-live' : ''}`}>
-      <summary className="transcript-thinking-toggle"><BulbOutlined /><span>{title}</span><RightOutlined /></summary>
+      <summary className="transcript-thinking-toggle"><Lightbulb /><span>{title}</span><ChevronRight /></summary>
       <div className="transcript-thinking-body">{text}</div>
     </details>
   );
@@ -39,7 +39,7 @@ const Thinking: React.FC<{ text: string; title: string; live?: boolean }> = ({ t
 const Collapsible: React.FC<{ title: React.ReactNode; className: string; children: React.ReactNode }> = ({ title, className, children }) => {
   return (
     <details className={className}>
-      <summary className="transcript-row-toggle">{title}<RightOutlined /></summary>
+      <summary className="transcript-row-toggle">{title}<ChevronRight /></summary>
       <pre className="transcript-detail">{children}</pre>
     </details>
   );
@@ -73,7 +73,7 @@ const ExecutionStatus: React.FC<{ activity: AgentToolActivity | null; live: Agen
   const duration = elapsed < 60 ? `${elapsed} 秒` : `${Math.floor(elapsed / 60)} 分 ${String(elapsed % 60).padStart(2, '0')} 秒`;
   return <div className={`conversation-run-status${waiting || disconnected ? ' is-waiting' : ''}`}>
     <span className="conversation-run-label" role="status">
-      {waiting || disconnected ? <ExclamationCircleOutlined /> : <LoadingOutlined spin />}
+      {waiting || disconnected ? <CircleAlert /> : <LoaderCircle />}
       <span>{label}</span>
     </span>
     {!disconnected && <time className="conversation-run-time">已持续 {duration}</time>}
@@ -87,7 +87,7 @@ const ActivityGroup: React.FC<{ entries: AgentTranscriptEntry[] }> = ({ entries 
     return (name && toolLabels[name]) || '工具执行';
   }))];
   const title = tools.length ? `${actions.slice(0, 2).join('、')}${actions.length > 2 ? '等' : ''}` : '执行记录';
-  return <Collapsible className="transcript-note transcript-tool-group" title={<><CodeOutlined /><span>{title}</span><span className="transcript-activity-count">{tools.length ? `${tools.length} 次操作` : `${entries.length} 条记录`}</span></>}>
+  return <Collapsible className="transcript-note transcript-tool-group" title={<><Code /><span>{title}</span><span className="transcript-activity-count">{tools.length ? `${tools.length} 次操作` : `${entries.length} 条记录`}</span></>}>
     {entries.map((entry) => entry.message).join('\n\n')}
   </Collapsible>;
 };
@@ -104,10 +104,10 @@ const Entry: React.FC<{ entry: AgentTranscriptEntry }> = ({ entry }) => {
   if (stage) return <div className="transcript-stage"><span>{getStatusLabel(stage[1])}</span></div>;
   const diagnostic = message.match(/^(.*?响应解析失败[^：]*)：(.*)$/s);
   if (diagnostic) {
-    return <Collapsible className="transcript-note is-warning" title={<><ExclamationCircleOutlined /> {diagnostic[1]}</>}>{diagnostic[2]}</Collapsible>;
+    return <Collapsible className="transcript-note is-warning" title={<><CircleAlert /> {diagnostic[1]}</>}>{diagnostic[2]}</Collapsible>;
   }
-  if (level === 'error') return <div className="transcript-note is-error"><CloseCircleOutlined /> {message}</div>;
-  if (level === 'warning') return <div className="transcript-note is-warning"><ExclamationCircleOutlined /> {message}</div>;
+  if (level === 'error') return <div className="transcript-note is-error"><CircleX /> {message}</div>;
+  if (level === 'warning') return <div className="transcript-note is-warning"><CircleAlert /> {message}</div>;
   return <div className="transcript-note">{message}</div>;
 };
 
@@ -351,15 +351,15 @@ const ConversationContent: React.FC<{ agentId: string; active: boolean; stage?: 
       </div>
     </div>
     <div className="conversation-composer">
-      {showLatest && <Button className="conversation-jump-latest" icon={<ArrowDownOutlined />} onClick={scrollToLatest}>回到最新</Button>}
+      {showLatest && <Button className="conversation-jump-latest" icon={<ArrowDown />} onClick={scrollToLatest}>回到最新</Button>}
       {(active || status === 'busy' || discussing || live || activity) && <ExecutionStatus activity={activity} live={live} stage={stage} discussing={discussing} disconnected={!!error} />}
       <div className="conversation-input-shell">
       <RichInput variant="chat" id={`conversation-${agentId}`} value={draft} onChange={(value) => { setDraft(value); requestId.current = null; }}
         onSubmit={() => void send()}
         placeholder="补充问题、添加截图，或询问进展…" maxLength={4000} disabled={sending || submittingPlan || !canSend} onBusyChange={setReading}
         footer={<div className="conversation-actions">
-        {(active || discussing) && <Button type="text" icon={<StopOutlined />} loading={stopping} onClick={() => void stop()}>停止{discussing ? '回复' : '执行'}</Button>}
-        {<Button type="primary" shape="circle" icon={<ArrowUpOutlined />} aria-label="发送消息" title="发送消息" loading={sending} disabled={!canSend || reading || (!draft.text.trim() && !draft.images.length)} onClick={() => void send()} />}
+        {(active || discussing) && <Button type="text" icon={<Square />} loading={stopping} onClick={() => void stop()}>停止{discussing ? '回复' : '执行'}</Button>}
+        {<Button type="primary" shape="circle" icon={<ArrowUp />} aria-label="发送消息" title="发送消息" loading={sending} disabled={!canSend || reading || (!draft.text.trim() && !draft.images.length)} onClick={() => void send()} />}
       </div>} />
       </div>
       <div className="conversation-composer-hint"><span>{!status ? (error ? '连接恢复后即可继续对话' : '正在连接会话…') : !canSend ? '历史记录 · 请在最新会话中继续' : waitingForPlan ? '回复会被理解为确认方案或修改意见' : status === 'awaiting_confirmation' ? '回复会被理解为验收意见：通过即合并，有问题即返工' : (active || discussing) ? '可以继续补充，助手会在执行中接收' : '与修复助手继续对话'}</span><span><kbd>Enter</kbd> 发送<span className="conversation-newline-hint"> · <kbd>Shift + Enter</kbd> 换行</span></span></div>

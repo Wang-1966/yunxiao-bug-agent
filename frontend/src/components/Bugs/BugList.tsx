@@ -12,7 +12,7 @@ import {
   message,
   Drawer,
 } from 'antd';
-import { PlusOutlined, SyncOutlined, PlayCircleOutlined, ExportOutlined } from '@ant-design/icons';
+import { Plus, RefreshCw, CirclePlay, ExternalLink } from 'lucide-react';
 import { bugService } from '../../services/bugService';
 import BugLink from './BugLink';
 import BugDetail from './BugDetail';
@@ -340,7 +340,7 @@ const BugList: React.FC = () => {
                 <Button
                   type="link"
                   size="small"
-                  icon={<ExportOutlined />}
+                  icon={<ExternalLink />}
                   href={record.source_url}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -353,7 +353,7 @@ const BugList: React.FC = () => {
           <Button
             type="link"
             size="small"
-            icon={<PlayCircleOutlined />}
+            icon={<CirclePlay />}
             onClick={() => handleSubmitTask(record.bug_id)}
             loading={submitting.includes(record.bug_id)}
             disabled={
@@ -370,16 +370,6 @@ const BugList: React.FC = () => {
 
   return (
     <div>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">🎯 BUG BOUNTY BOARD</div>
-          <h1>Bug 悬赏榜</h1>
-          <p className="page-subtitle">
-            服务运行期间会自动从云效同步缺陷，也可手动同步或录入悬赏。点击标题补充复现线索，一键派遣特工出击
-          </p>
-        </div>
-      </div>
-
       <div className="filter-toolbar">
         <Search
           placeholder="搜索 Bug"
@@ -429,10 +419,10 @@ const BugList: React.FC = () => {
           <Option value="normal">普通</Option>
         </Select>
         <div className="filter-toolbar-actions">
-          <Button icon={<SyncOutlined />} onClick={handleSync} loading={syncing} title="后台会定时自动同步，点此立即同步">
+          <Button icon={<RefreshCw />} onClick={handleSync} loading={syncing} title="后台会定时自动同步，点此立即同步">
             从云效同步
           </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateModalVisible(true)}>
+          <Button type="primary" icon={<Plus />} onClick={() => setCreateModalVisible(true)}>
             创建 Bug
           </Button>
         </div>

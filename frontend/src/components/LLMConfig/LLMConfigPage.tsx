@@ -17,14 +17,7 @@ import {
   Tooltip,
   Typography,
 } from 'antd';
-import {
-  CheckCircleOutlined,
-  DeleteOutlined,
-  DownloadOutlined,
-  EditOutlined,
-  PlusOutlined,
-  SaveOutlined,
-} from '@ant-design/icons';
+import { CircleCheck, Trash2, Download, Pencil, Plus, Save } from 'lucide-react';
 import { llmConfigService } from '../../services/llmConfigService';
 import type { LLMConfig, LLMProvider, YunxiaoConfig } from '../../types';
 
@@ -367,12 +360,12 @@ const LLMConfigPage: React.FC = () => {
       key: 'action',
       render: (_: any, record: LLMProvider) => (
         <Space size={4} wrap>
-          <Button size="small" icon={<EditOutlined />} onClick={() => openProviderEditor(record)}>
+          <Button size="small" icon={<Pencil />} onClick={() => openProviderEditor(record)}>
             编辑
           </Button>
           <Button
             size="small"
-            icon={<CheckCircleOutlined />}
+            icon={<CircleCheck />}
             loading={testingProvider === record.id}
             onClick={() => handleTestConnection(record)}
           >
@@ -386,7 +379,7 @@ const LLMConfigPage: React.FC = () => {
             cancelText="取消"
             okButtonProps={{ danger: true }}
           >
-            <Button size="small" danger icon={<DeleteOutlined />}>
+            <Button size="small" danger icon={<Trash2 />}>
               删除
             </Button>
           </Popconfirm>
@@ -397,16 +390,6 @@ const LLMConfigPage: React.FC = () => {
 
   return (
     <div className="settings-page">
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">⚙️ ENGINE & RELAY SETTINGS</div>
-          <h1>模型接力与通用配置</h1>
-          <p className="page-subtitle">
-            管理多模型提供商、配置四阶段接力策略、回答详略度与阿里云效连接参数
-          </p>
-        </div>
-      </div>
-
       <Tabs
         defaultActiveKey="llm"
         renderTabBar={(props, DefaultTabBar) => (
@@ -427,7 +410,7 @@ const LLMConfigPage: React.FC = () => {
                       <span>{config?.providers.length || 0} 个提供商</span>
                       <Button
                         type="primary"
-                        icon={<PlusOutlined />}
+                        icon={<Plus />}
                         onClick={() => openProviderEditor(null)}
                       >
                         添加提供商
@@ -525,7 +508,7 @@ const LLMConfigPage: React.FC = () => {
                       type="primary"
                       htmlType="submit"
                       loading={loading}
-                      icon={<SaveOutlined />}
+                      icon={<Save />}
                     >
                       保存配置
                     </Button>
@@ -602,7 +585,7 @@ const LLMConfigPage: React.FC = () => {
                         <Tooltip title="获取模型列表">
                           <Button
                             aria-label="获取模型列表"
-                            icon={<DownloadOutlined />}
+                            icon={<Download />}
                             loading={fetchingModels}
                             onClick={fetchProviderModels}
                           />
@@ -667,7 +650,7 @@ const LLMConfigPage: React.FC = () => {
                     type="primary"
                     htmlType="submit"
                     loading={loading}
-                    icon={<SaveOutlined />}
+                    icon={<Save />}
                   >
                     保存回答设置
                   </Button>
@@ -730,7 +713,7 @@ const LLMConfigPage: React.FC = () => {
                     type="primary"
                     htmlType="submit"
                     loading={yunxiaoLoading}
-                    icon={<SaveOutlined />}
+                    icon={<Save />}
                   >
                     保存云效配置
                   </Button>

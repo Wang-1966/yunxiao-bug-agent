@@ -1,0 +1,688 @@
+@layer properties, theme, base, antd, components, shortcuts, default;
+
+/* 方田 Design Tokens. Keep UI color values in this file. */
+@layer theme {
+  :root {
+    color-scheme: light;
+    accent-color: var(--ft-brand);
+
+    /* Prototype Design Tokens (Single Source of Truth) */
+    --ft-primary: #272b2d;
+    --ft-solid: #272b2d;
+    --ft-solid-text: #ffffff;
+    --ft-accent-blue: #539af8;
+    --ft-accent-clay: #da7756;
+    --ft-accent-jade: #2f9b78;
+    --ft-accent-violet: #8b78db;
+    --ft-accent-rose: #cc6c87;
+    --ft-brand: var(--ft-accent-blue);
+    --ft-brand-hover: #418df2;
+    --ft-brand-active: #2f7ce6;
+    --ft-brand-soft: #eef5ff;
+    --ft-brand-soft-border: #e0ecfd;
+    --ft-ink: #303234;
+    --ft-secondary: #687383;
+    --ft-inactive: #828487;
+    --ft-muted: #8c8e91;
+    --ft-shell-bg: #f7f7f7;
+    --ft-topbar-bg: #f7f7f7;
+    --ft-canvas-bg: #f2f3f5;
+    --ft-selected: #e9eaeb;
+    --ft-hover: #ededee;
+    --ft-line: #e8e8e8;
+
+    /* Typography & Radii & Shadows */
+    --ft-font-family:
+      "PingFang SC", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Microsoft YaHei", Arial,
+      sans-serif;
+    --ft-radius-xs: 4px;
+    --ft-radius-sm: 6px;
+    --ft-radius-md: 8px;
+    --ft-radius-input: 10px;
+    --ft-radius-tab: 11px;
+    --ft-radius-lg: 12px;
+    --ft-radius-card: 14px;
+    --ft-radius-xl: 16px;
+    --ft-radius-modal: 20px;
+    --ft-radius-sheet: 22px;
+    --ft-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --ft-shadow-md:
+      0 4px 16px rgba(15, 23, 42, 0.07),
+      0 1px 3px rgba(15, 23, 42, 0.04);
+    --ft-shadow-lg:
+      0 14px 36px rgba(15, 23, 42, 0.11),
+      0 2px 8px rgba(15, 23, 42, 0.05);
+
+    /* Semantic Surface & Text Tokens */
+    --ft-sys-accent-strong: #1d5fc4;
+    --ft-sys-surface-base: #ffffff;
+    --ft-sys-surface-subtle: #f7f7f7;
+    --ft-sys-surface-raised: #ffffff;
+    --ft-sys-surface-floating: #ffffff;
+    --ft-sys-surface-sunken: #f2f3f5;
+    --ft-sys-surface-muted: #f7f9fc;
+    --ft-sys-surface-hover: #eeeeef;
+    --ft-sys-surface-active: #e9eaeb;
+    --ft-sys-text-primary: #303234;
+    --ft-sys-text-secondary: #687383;
+    --ft-sys-text-tertiary: #8c8e91;
+    --ft-sys-text-on-accent: #ffffff;
+    --ft-sys-border-subtle: #ececec;
+    --ft-sys-border-default: #e8e8e8;
+    --ft-sys-border-divider: #dedfe2;
+    --ft-sys-border-strong: #dcdedf;
+    --ft-sys-rim-highlight: transparent;
+    --ft-sys-status-success: #22c55e;
+    --ft-sys-status-success-soft: #ecfdf3;
+    --ft-sys-status-success-text: #15803d;
+    --ft-sys-status-success-border: #bbf7d0;
+    --ft-sys-status-warning: #dd9940;
+    --ft-sys-status-warning-soft: #fff7eb;
+    --ft-sys-status-warning-text: #b45309;
+    --ft-sys-status-warning-border: #fde68a;
+    --ft-sys-status-error: #ef4444;
+    --ft-sys-status-error-soft: #fef2f2;
+    --ft-sys-status-error-text: #dc2626;
+    --ft-sys-status-error-border: #fecaca;
+    --ft-sys-status-info: #539af8;
+    --ft-sys-status-info-soft: #eef5ff;
+    --ft-sys-status-info-text: #1d5fc4;
+    --ft-sys-status-info-border: #bfdbfe;
+    --ft-sys-overlay-scrim: rgba(24, 32, 46, 0.24);
+    --ft-sys-focus-ring: rgba(83, 154, 248, 0.22);
+    --ft-sys-kbd-bg: #f7f7f7;
+    --ft-sys-kbd-border: #e8e8e8;
+    --ft-sys-kbd-text: #8c8e91;
+
+    /* Component Tokens */
+    --ft-comp-panel-bg: #ffffff;
+    --ft-comp-panel-border: #dedfe0;
+    --ft-comp-panel-shadow:
+      0 0 10px rgba(15, 23, 42, 0.07),
+      0 4px 12px rgba(15, 23, 42, 0.08);
+    --ft-comp-drawer-bg: #f5f7fa;
+    --ft-comp-drawer-border: #e4e8ef;
+    --ft-comp-preview-bg: #f5f9ff;
+    --ft-comp-preview-border: #d4e4fc;
+    --ft-comp-card-bg: #ffffff;
+    --ft-comp-card-bg-accent: #f2f7ff;
+    --ft-comp-card-border: #e5ebf4;
+    --ft-comp-field-bg: #f7f7f7;
+    --ft-comp-field-hover-bg: #f2f3f5;
+    --ft-comp-field-focus-bg: #ffffff;
+    --ft-comp-field-border: #e8e8e8;
+    --ft-comp-field-border-focus: #539af8;
+    --ft-comp-field-placeholder: #8c8e91;
+    --ft-comp-button-primary-bg: #2563eb;
+    --ft-comp-button-primary-hover-bg: #1d4ed8;
+    --ft-comp-button-primary-active-bg: #1e40af;
+    --ft-comp-button-solid-bg: #272b2d;
+    --ft-comp-button-solid-hover-bg: #3a3f42;
+    --ft-comp-button-solid-active-bg: #1a1d1f;
+    --ft-comp-button-solid-text: #ffffff;
+    --ft-comp-button-soft-bg: var(--ft-brand-soft);
+    --ft-comp-button-soft-hover-bg: #e0edff;
+    --ft-comp-button-soft-active-bg: #d2e4ff;
+    --ft-comp-button-soft-border: transparent;
+    --ft-comp-button-soft-text: var(--ft-sys-accent-strong);
+    --ft-comp-button-secondary-bg: #f2f3f5;
+    --ft-comp-button-secondary-hover-bg: #e8eaee;
+    --ft-comp-button-secondary-active-bg: #dfe2e8;
+    --ft-comp-button-secondary-border: transparent;
+    --ft-comp-button-secondary-text: #556070;
+    --ft-comp-button-outline-soft-border: #dce8fa;
+    --ft-comp-button-danger-bg: #cf3037;
+    --ft-comp-button-danger-hover-bg: #b9232a;
+    --ft-comp-button-danger-active-bg: #9f1c22;
+    --ft-comp-status-success-solid-bg: #15803d;
+    --ft-comp-status-warning-solid-bg: #b45309;
+    --ft-comp-status-error-solid-bg: #c93037;
+    --ft-comp-status-neutral-solid-bg: #4b5563;
+    --ft-comp-tooltip-bg: #323436;
+    --ft-comp-tooltip-text: #ffffff;
+    --ft-comp-toast-bg: #323436;
+    --ft-comp-toast-text: #ffffff;
+    --ft-comp-toast-border: rgba(255, 255, 255, 0.08);
+    --ft-comp-toast-icon-success: #4ade80;
+    --ft-comp-toast-icon-warning: #fbbf24;
+    --ft-comp-toast-icon-error: #f87171;
+    --ft-comp-toast-icon-info: #60a5fa;
+    --ft-comp-badge-bg: #f2f3f5;
+    --ft-comp-badge-text: #687383;
+    --ft-comp-progress-track: #e4e8f0;
+    --ft-comp-progress-fill: var(--ft-brand);
+    --ft-comp-scrollbar-track: transparent;
+    --ft-comp-scrollbar-thumb: rgba(96, 102, 112, 0.45);
+    /* Application layout and illustration surfaces. */
+    --app-header-height: 48px;
+    --office-floor: var(--ft-canvas-bg);
+    --office-floor-line: var(--ft-sys-border-subtle);
+    --office-wall: var(--ft-sys-border-default);
+    --office-desk: var(--ft-sys-surface-raised);
+    --office-desk-side: var(--ft-sys-surface-muted);
+    --office-chair: #556070;
+    --office-chair-back: #687383;
+    --office-monitor: #272b2d;
+    --office-screen-off: #323846;
+    --office-line: var(--ft-sys-border-strong);
+    --office-soft: var(--ft-selected);
+    --office-wood: #b5aaa0;
+    --office-sofa: #cbd5e1;
+    --office-sofa-dark: #a6b0bf;
+    --office-stroke: rgba(48, 50, 52, 0.12);
+    --office-zone-floor: var(--ft-brand-soft);
+    --office-window: #e0ecfd;
+    --office-actor-shadow: rgba(15, 23, 42, 0.12);
+    --office-stroke-width: 1;
+    --ft-media-bg: #14171d;
+
+    /* Compatibility aliases shared by existing business components. */
+    --bg-page: var(--ft-canvas-bg);
+    --surface: var(--ft-sys-surface-raised);
+    --surface-subtle: var(--ft-sys-surface-sunken);
+    --surface-elevated: var(--ft-sys-surface-floating);
+    --border: var(--ft-sys-border-default);
+    --border-strong: var(--ft-sys-border-strong);
+    --text-main: var(--ft-sys-text-primary);
+    --muted: var(--ft-sys-text-secondary);
+    --primary: var(--ft-sys-accent-strong);
+    --primary-hover: var(--ft-brand-active);
+    --primary-soft: var(--ft-brand-soft);
+    --accent: var(--ft-brand);
+    --card-radius: var(--ft-radius-card);
+    --card-shadow: var(--ft-shadow-sm);
+    --card-hover-shadow: var(--ft-shadow-sm);
+    --card-border-width: 1px;
+
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --ft-primary: #edf0f5;
+    --ft-solid: #edf0f5;
+    --ft-solid-text: #14171d;
+    --ft-brand: #60a5fa;
+    --ft-brand-hover: #7bb6fb;
+    --ft-brand-active: #3b82f6;
+    --ft-brand-soft: rgba(96, 165, 250, 0.16);
+    --ft-brand-soft-border: rgba(96, 165, 250, 0.32);
+    --ft-ink: #edf0f5;
+    --ft-secondary: #a6b0bf;
+    --ft-inactive: #7c8594;
+    --ft-muted: #818a99;
+    --ft-shell-bg: #131518;
+    --ft-topbar-bg: #131518;
+    --ft-canvas-bg: #191c21;
+    --ft-selected: #303744;
+    --ft-hover: #282d37;
+    --ft-line: #323846;
+    --ft-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --ft-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.42),
+      0 1px 3px rgba(0, 0, 0, 0.28);
+    --ft-shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.56),
+      0 2px 8px rgba(0, 0, 0, 0.32);
+    --ft-sys-accent-strong: #93c5fd;
+    --ft-sys-surface-base: #20242b;
+    --ft-sys-surface-subtle: #131518;
+    --ft-sys-surface-raised: #20242b;
+    --ft-sys-surface-floating: #252a33;
+    --ft-sys-surface-sunken: #191c21;
+    --ft-sys-surface-muted: #1b1f27;
+    --ft-sys-surface-hover: #282d37;
+    --ft-sys-surface-active: #303744;
+    --ft-sys-text-primary: #edf0f5;
+    --ft-sys-text-secondary: #a6b0bf;
+    --ft-sys-text-tertiary: #818a99;
+    --ft-sys-border-subtle: #292e38;
+    --ft-sys-border-default: #323846;
+    --ft-sys-border-divider: #3b4252;
+    --ft-sys-border-strong: #464f61;
+    --ft-sys-rim-highlight: rgba(255, 255, 255, 0.06);
+    --ft-sys-status-success-soft: rgba(34, 197, 94, 0.16);
+    --ft-sys-status-success-text: #86efac;
+    --ft-sys-status-success-border: rgba(34, 197, 94, 0.35);
+    --ft-sys-status-warning-soft: rgba(221, 153, 64, 0.16);
+    --ft-sys-status-warning-text: #fcd34d;
+    --ft-sys-status-warning-border: rgba(221, 153, 64, 0.35);
+    --ft-sys-status-error-soft: rgba(239, 68, 68, 0.16);
+    --ft-sys-status-error-text: #fca5a5;
+    --ft-sys-status-error-border: rgba(239, 68, 68, 0.35);
+    --ft-sys-status-info-soft: rgba(96, 165, 250, 0.16);
+    --ft-sys-status-info-text: #93c5fd;
+    --ft-sys-status-info-border: rgba(96, 165, 250, 0.35);
+    --ft-sys-overlay-scrim: rgba(0, 0, 0, 0.58);
+    --ft-sys-focus-ring: rgba(96, 165, 250, 0.28);
+    --ft-sys-kbd-bg: #262b35;
+    --ft-sys-kbd-border: #384050;
+    --ft-sys-kbd-text: #b5becb;
+    --ft-comp-panel-bg: #252a33;
+    --ft-comp-panel-border: #384050;
+    --ft-comp-panel-shadow: 0 0 10px rgba(0, 0, 0, 0.44),
+      0 4px 12px rgba(0, 0, 0, 0.36);
+    --ft-comp-drawer-bg: #171a20;
+    --ft-comp-drawer-border: #343c4b;
+    --ft-comp-preview-bg: #1b2433;
+    --ft-comp-preview-border: #2e4366;
+    --ft-comp-card-bg: #20242b;
+    --ft-comp-card-bg-accent: #1c2638;
+    --ft-comp-card-border: #2f3644;
+    --ft-comp-field-bg: #1a1e25;
+    --ft-comp-field-hover-bg: #222731;
+    --ft-comp-field-focus-bg: #20242b;
+    --ft-comp-field-border: #323846;
+    --ft-comp-field-border-focus: #60a5fa;
+    --ft-comp-field-placeholder: #818a99;
+    --ft-comp-button-solid-bg: #edf0f5;
+    --ft-comp-button-solid-hover-bg: #ffffff;
+    --ft-comp-button-solid-active-bg: #dbe1ea;
+    --ft-comp-button-solid-text: #14171d;
+    --ft-comp-button-soft-hover-bg: rgba(96, 165, 250, 0.22);
+    --ft-comp-button-soft-active-bg: rgba(96, 165, 250, 0.3);
+    --ft-comp-button-secondary-bg: #272c36;
+    --ft-comp-button-secondary-hover-bg: #303744;
+    --ft-comp-button-secondary-active-bg: #394152;
+    --ft-comp-button-secondary-border: rgba(255, 255, 255, 0.06);
+    --ft-comp-button-secondary-text: #d5dce6;
+    --ft-comp-button-outline-soft-border: #394458;
+    --ft-comp-button-danger-bg: #c93037;
+    --ft-comp-button-danger-hover-bg: #b3242b;
+    --ft-comp-button-danger-active-bg: #9b1c22;
+    --ft-comp-status-success-solid-bg: #15803d;
+    --ft-comp-status-warning-solid-bg: #a1490a;
+    --ft-comp-status-error-solid-bg: #b91c1c;
+    --ft-comp-status-neutral-solid-bg: #3f4a5c;
+    --ft-comp-tooltip-bg: #e8ecf2;
+    --ft-comp-tooltip-text: #14171d;
+    --ft-comp-toast-bg: #2d3340;
+    --ft-comp-toast-border: #434c5e;
+    --ft-comp-badge-bg: #252c3a;
+    --ft-comp-badge-text: #cbd5e1;
+    --ft-comp-progress-track: #252c38;
+    --ft-comp-scrollbar-thumb: rgba(168, 178, 194, 0.42);
+    --office-chair: #131518;
+    --office-chair-back: #464f61;
+    --office-wood: #556070;
+    --office-sofa: #464f61;
+    --office-sofa-dark: #323846;
+    --office-stroke: rgba(237, 240, 245, 0.12);
+    --office-window: #1c2638;
+    --office-actor-shadow: rgba(0, 0, 0, 0.4);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme='system'] {
+      color-scheme: dark;
+      --ft-primary: #edf0f5;
+      --ft-solid: #edf0f5;
+      --ft-solid-text: #14171d;
+      --ft-brand: #60a5fa;
+      --ft-brand-hover: #7bb6fb;
+      --ft-brand-active: #3b82f6;
+      --ft-brand-soft: rgba(96, 165, 250, 0.16);
+      --ft-brand-soft-border: rgba(96, 165, 250, 0.32);
+      --ft-ink: #edf0f5;
+      --ft-secondary: #a6b0bf;
+      --ft-inactive: #7c8594;
+      --ft-muted: #818a99;
+      --ft-shell-bg: #131518;
+      --ft-topbar-bg: #131518;
+      --ft-canvas-bg: #191c21;
+      --ft-selected: #303744;
+      --ft-hover: #282d37;
+      --ft-line: #323846;
+      --ft-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --ft-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.42),
+        0 1px 3px rgba(0, 0, 0, 0.28);
+      --ft-shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.56),
+        0 2px 8px rgba(0, 0, 0, 0.32);
+      --ft-sys-accent-strong: #93c5fd;
+      --ft-sys-surface-base: #20242b;
+      --ft-sys-surface-subtle: #131518;
+      --ft-sys-surface-raised: #20242b;
+      --ft-sys-surface-floating: #252a33;
+      --ft-sys-surface-sunken: #191c21;
+      --ft-sys-surface-muted: #1b1f27;
+      --ft-sys-surface-hover: #282d37;
+      --ft-sys-surface-active: #303744;
+      --ft-sys-text-primary: #edf0f5;
+      --ft-sys-text-secondary: #a6b0bf;
+      --ft-sys-text-tertiary: #818a99;
+      --ft-sys-border-subtle: #292e38;
+      --ft-sys-border-default: #323846;
+      --ft-sys-border-divider: #3b4252;
+      --ft-sys-border-strong: #464f61;
+      --ft-sys-rim-highlight: rgba(255, 255, 255, 0.06);
+      --ft-sys-status-success-soft: rgba(34, 197, 94, 0.16);
+      --ft-sys-status-success-text: #86efac;
+      --ft-sys-status-success-border: rgba(34, 197, 94, 0.35);
+      --ft-sys-status-warning-soft: rgba(221, 153, 64, 0.16);
+      --ft-sys-status-warning-text: #fcd34d;
+      --ft-sys-status-warning-border: rgba(221, 153, 64, 0.35);
+      --ft-sys-status-error-soft: rgba(239, 68, 68, 0.16);
+      --ft-sys-status-error-text: #fca5a5;
+      --ft-sys-status-error-border: rgba(239, 68, 68, 0.35);
+      --ft-sys-status-info-soft: rgba(96, 165, 250, 0.16);
+      --ft-sys-status-info-text: #93c5fd;
+      --ft-sys-status-info-border: rgba(96, 165, 250, 0.35);
+      --ft-sys-overlay-scrim: rgba(0, 0, 0, 0.58);
+      --ft-sys-focus-ring: rgba(96, 165, 250, 0.28);
+      --ft-sys-kbd-bg: #262b35;
+      --ft-sys-kbd-border: #384050;
+      --ft-sys-kbd-text: #b5becb;
+      --ft-comp-panel-bg: #252a33;
+      --ft-comp-panel-border: #384050;
+      --ft-comp-panel-shadow: 0 0 10px rgba(0, 0, 0, 0.44),
+        0 4px 12px rgba(0, 0, 0, 0.36);
+      --ft-comp-drawer-bg: #171a20;
+      --ft-comp-drawer-border: #343c4b;
+      --ft-comp-preview-bg: #1b2433;
+      --ft-comp-preview-border: #2e4366;
+      --ft-comp-card-bg: #20242b;
+      --ft-comp-card-bg-accent: #1c2638;
+      --ft-comp-card-border: #2f3644;
+      --ft-comp-field-bg: #1a1e25;
+      --ft-comp-field-hover-bg: #222731;
+      --ft-comp-field-focus-bg: #20242b;
+      --ft-comp-field-border: #323846;
+      --ft-comp-field-border-focus: #60a5fa;
+      --ft-comp-field-placeholder: #818a99;
+      --ft-comp-button-solid-bg: #edf0f5;
+      --ft-comp-button-solid-hover-bg: #ffffff;
+      --ft-comp-button-solid-active-bg: #dbe1ea;
+      --ft-comp-button-solid-text: #14171d;
+      --ft-comp-button-soft-hover-bg: rgba(96, 165, 250, 0.22);
+      --ft-comp-button-soft-active-bg: rgba(96, 165, 250, 0.3);
+      --ft-comp-button-secondary-bg: #272c36;
+      --ft-comp-button-secondary-hover-bg: #303744;
+      --ft-comp-button-secondary-active-bg: #394152;
+      --ft-comp-button-secondary-border: rgba(255, 255, 255, 0.06);
+      --ft-comp-button-secondary-text: #d5dce6;
+      --ft-comp-button-outline-soft-border: #394458;
+      --ft-comp-button-danger-bg: #c93037;
+      --ft-comp-button-danger-hover-bg: #b3242b;
+      --ft-comp-button-danger-active-bg: #9b1c22;
+      --ft-comp-status-success-solid-bg: #15803d;
+      --ft-comp-status-warning-solid-bg: #a1490a;
+      --ft-comp-status-error-solid-bg: #b91c1c;
+      --ft-comp-status-neutral-solid-bg: #3f4a5c;
+      --ft-comp-tooltip-bg: #e8ecf2;
+      --ft-comp-tooltip-text: #14171d;
+      --ft-comp-toast-bg: #2d3340;
+      --ft-comp-toast-border: #434c5e;
+      --ft-comp-badge-bg: #252c3a;
+      --ft-comp-badge-text: #cbd5e1;
+      --ft-comp-progress-track: #252c38;
+      --ft-comp-scrollbar-thumb: rgba(168, 178, 194, 0.42);
+      --office-chair: #131518;
+      --office-chair-back: #464f61;
+      --office-wood: #556070;
+      --office-sofa: #464f61;
+      --office-sofa-dark: #323846;
+      --office-stroke: rgba(237, 240, 245, 0.12);
+      --office-window: #1c2638;
+      --office-actor-shadow: rgba(0, 0, 0, 0.4);
+    }
+  }
+
+  /* Independent accent palettes; status colors retain their business meaning. */
+  :root[data-accent='clay'] {
+    --ft-palette-dark: #e99a7d;
+    --ft-palette-text-light: #a4472b;
+    --ft-palette-text-dark: #f2b69e;
+    --ft-palette-button: #b75235;
+    --ft-palette-button-hover: #a4472b;
+    --ft-palette-button-active: #873b25;
+    --ft-palette-soft: #fcf0eb;
+    --ft-palette-border: #f3d9cf;
+    --ft-palette-rgb: 218, 119, 86;
+    --ft-palette-brand: var(--ft-accent-clay);
+  }
+
+  :root[data-accent='jade'] {
+    --ft-palette-dark: #5cc8a1;
+    --ft-palette-text-light: #167052;
+    --ft-palette-text-dark: #87dfbb;
+    --ft-palette-button: #187858;
+    --ft-palette-button-hover: #116247;
+    --ft-palette-button-active: #0e503a;
+    --ft-palette-soft: #edf8f3;
+    --ft-palette-border: #cce9dd;
+    --ft-palette-rgb: 47, 155, 120;
+    --ft-palette-brand: var(--ft-accent-jade);
+  }
+
+  :root[data-accent='violet'] {
+    --ft-palette-dark: #a99af1;
+    --ft-palette-text-light: #6550b5;
+    --ft-palette-text-dark: #c4b5fd;
+    --ft-palette-button: #7055bb;
+    --ft-palette-button-hover: #5d449f;
+    --ft-palette-button-active: #4b3583;
+    --ft-palette-soft: #f3f0fc;
+    --ft-palette-border: #e2daf6;
+    --ft-palette-rgb: 139, 120, 219;
+    --ft-palette-brand: var(--ft-accent-violet);
+  }
+
+  :root[data-accent='rose'] {
+    --ft-palette-dark: #eb96ae;
+    --ft-palette-text-light: #a63f61;
+    --ft-palette-text-dark: #f5b4c9;
+    --ft-palette-button: #b34166;
+    --ft-palette-button-hover: #993653;
+    --ft-palette-button-active: #7d2b44;
+    --ft-palette-soft: #fcf0f4;
+    --ft-palette-border: #f1d5df;
+    --ft-palette-rgb: 204, 108, 135;
+    --ft-palette-brand: var(--ft-accent-rose);
+  }
+
+  :root[data-accent]:where(:not([data-accent='blue'])) {
+    --ft-brand: var(--ft-palette-brand);
+    --ft-brand-hover: var(--ft-palette-button);
+    --ft-brand-active: var(--ft-palette-text-light);
+    --ft-brand-soft: var(--ft-palette-soft);
+    --ft-brand-soft-border: var(--ft-palette-border);
+    --ft-sys-accent-strong: var(--ft-palette-text-light);
+    --ft-sys-focus-ring: rgba(var(--ft-palette-rgb), 0.22);
+    --ft-comp-field-border-focus: var(--ft-brand);
+    --ft-comp-button-primary-bg: var(--ft-palette-button);
+    --ft-comp-button-primary-hover-bg: var(--ft-palette-button-hover);
+    --ft-comp-button-primary-active-bg: var(--ft-palette-button-active);
+    --ft-comp-button-soft-hover-bg: var(--ft-brand-soft-border);
+    --ft-comp-button-soft-active-bg: var(--ft-brand-soft-border);
+    --ft-comp-button-outline-soft-border: var(--ft-brand-soft-border);
+    --ft-comp-preview-bg: var(--ft-brand-soft);
+    --ft-comp-preview-border: var(--ft-brand-soft-border);
+    --ft-comp-card-bg-accent: var(--ft-brand-soft);
+  }
+
+  :root[data-theme='dark']:where([data-accent]:not([data-accent='blue'])) {
+    --ft-brand: var(--ft-palette-dark);
+    --ft-brand-hover: var(--ft-palette-text-dark);
+    --ft-brand-active: var(--ft-palette-text-dark);
+    --ft-brand-soft: rgba(var(--ft-palette-rgb), 0.16);
+    --ft-brand-soft-border: rgba(var(--ft-palette-rgb), 0.35);
+    --ft-sys-accent-strong: var(--ft-palette-text-dark);
+    --ft-sys-focus-ring: rgba(var(--ft-palette-rgb), 0.28);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme='system']:where([data-accent]:not([data-accent='blue'])) {
+      --ft-brand: var(--ft-palette-dark);
+      --ft-brand-hover: var(--ft-palette-text-dark);
+      --ft-brand-active: var(--ft-palette-text-dark);
+      --ft-brand-soft: rgba(var(--ft-palette-rgb), 0.16);
+      --ft-brand-soft-border: rgba(var(--ft-palette-rgb), 0.35);
+      --ft-sys-accent-strong: var(--ft-palette-text-dark);
+      --ft-sys-focus-ring: rgba(var(--ft-palette-rgb), 0.28);
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    :root, :root[data-accent] {
+      --ft-comp-scrollbar-thumb: rgba(48, 52, 60, 0.85);
+      --ft-sys-border-default: #6b7280;
+      --ft-sys-border-divider: #6b7280;
+      --ft-sys-border-strong: #4b5563;
+      --ft-comp-panel-border: #6b7280;
+      --ft-comp-drawer-border: #6b7280;
+      --ft-comp-preview-border: var(--ft-sys-border-strong);
+      --ft-comp-card-border: #6b7280;
+      --ft-comp-field-border: #6b7280;
+      --ft-comp-toast-border: #6b7280;
+      --ft-comp-button-primary-bg: var(--ft-comp-button-primary-hover-bg);
+      --ft-comp-button-solid-bg: #14171d;
+      --ft-comp-button-solid-hover-bg: #000000;
+      --ft-comp-button-solid-active-bg: #000000;
+      --ft-comp-button-solid-text: #ffffff;
+      --ft-comp-button-secondary-border: #6b7280;
+      --ft-comp-button-outline-soft-border: #4b5563;
+      --ft-comp-button-danger-bg: #b91c1c;
+      --ft-sys-border-subtle: #6b7280;
+    }
+    :root[data-theme='dark'] {
+      --ft-comp-scrollbar-thumb: rgba(226, 232, 240, 0.85);
+      --ft-sys-border-default: #8c9bb0;
+      --ft-sys-border-divider: #8c9bb0;
+      --ft-sys-border-strong: #cbd5e1;
+      --ft-comp-panel-border: #94a3b8;
+      --ft-comp-drawer-border: #94a3b8;
+      --ft-comp-preview-border: #94a3b8;
+      --ft-comp-card-border: #94a3b8;
+      --ft-comp-field-border: #94a3b8;
+      --ft-comp-toast-border: #94a3b8;
+      --ft-comp-button-solid-bg: #ffffff;
+      --ft-comp-button-solid-hover-bg: #ffffff;
+      --ft-comp-button-solid-active-bg: #e2e8f0;
+      --ft-comp-button-solid-text: #000000;
+      --ft-comp-button-secondary-border: #94a3b8;
+      --ft-comp-button-outline-soft-border: #94a3b8;
+      --ft-sys-border-subtle: #8c9bb0;
+      --ft-comp-button-danger-bg: #b91c1c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root[data-theme='system'] {
+        --ft-comp-scrollbar-thumb: rgba(226, 232, 240, 0.85);
+        --ft-sys-border-default: #8c9bb0;
+        --ft-sys-border-divider: #8c9bb0;
+        --ft-sys-border-strong: #cbd5e1;
+        --ft-comp-panel-border: #94a3b8;
+        --ft-comp-drawer-border: #94a3b8;
+        --ft-comp-preview-border: #94a3b8;
+        --ft-comp-card-border: #94a3b8;
+        --ft-comp-field-border: #94a3b8;
+        --ft-comp-toast-border: #94a3b8;
+        --ft-comp-button-solid-bg: #ffffff;
+        --ft-comp-button-solid-hover-bg: #ffffff;
+        --ft-comp-button-solid-active-bg: #e2e8f0;
+        --ft-comp-button-solid-text: #000000;
+        --ft-comp-button-secondary-border: #94a3b8;
+        --ft-comp-button-outline-soft-border: #94a3b8;
+        --ft-sys-border-subtle: #8c9bb0;
+        --ft-comp-button-danger-bg: #b91c1c;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    :root, :root[data-theme] {
+      --ft-brand: Highlight;
+      --ft-sys-surface-base: Canvas;
+      --ft-sys-surface-subtle: Canvas;
+      --ft-sys-surface-raised: Canvas;
+      --ft-sys-surface-floating: Canvas;
+      --ft-sys-surface-sunken: Canvas;
+      --ft-sys-surface-hover: ButtonFace;
+      --ft-sys-surface-active: ButtonFace;
+      --ft-sys-surface-muted: Canvas;
+      --ft-sys-text-primary: CanvasText;
+      --ft-sys-text-secondary: CanvasText;
+      --ft-sys-text-tertiary: GrayText;
+      --ft-sys-text-on-accent: HighlightText;
+      --ft-sys-border-subtle: ButtonBorder;
+      --ft-sys-border-default: ButtonBorder;
+      --ft-sys-border-divider: ButtonBorder;
+      --ft-sys-border-strong: ButtonBorder;
+      --ft-sys-rim-highlight: transparent;
+      --ft-comp-panel-bg: Canvas;
+      --ft-comp-panel-border: ButtonBorder;
+      --ft-comp-drawer-bg: Canvas;
+      --ft-comp-drawer-border: ButtonBorder;
+      --ft-comp-preview-bg: Canvas;
+      --ft-comp-preview-border: ButtonBorder;
+      --ft-comp-card-bg: Canvas;
+      --ft-comp-card-border: ButtonBorder;
+      --ft-comp-field-bg: Field;
+      --ft-comp-field-hover-bg: Field;
+      --ft-comp-field-focus-bg: Field;
+      --ft-comp-field-border: ButtonBorder;
+      --ft-comp-field-border-focus: Highlight;
+      --ft-comp-toast-bg: Canvas;
+      --ft-comp-toast-text: CanvasText;
+      --ft-comp-toast-border: ButtonBorder;
+      --ft-comp-progress-track: Canvas;
+      --ft-comp-progress-fill: Highlight;
+      --ft-comp-scrollbar-thumb: ButtonText;
+      --ft-comp-scrollbar-track: Canvas;
+      --ft-comp-button-primary-bg: Highlight;
+      --ft-comp-button-primary-hover-bg: Highlight;
+      --ft-comp-button-primary-active-bg: Highlight;
+      --ft-comp-button-solid-bg: Highlight;
+      --ft-comp-button-solid-hover-bg: Highlight;
+      --ft-comp-button-solid-active-bg: Highlight;
+      --ft-comp-button-solid-text: HighlightText;
+      --ft-comp-button-soft-bg: ButtonFace;
+      --ft-comp-button-soft-hover-bg: ButtonFace;
+      --ft-comp-button-soft-active-bg: ButtonFace;
+      --ft-comp-button-soft-border: ButtonBorder;
+      --ft-comp-button-soft-text: ButtonText;
+      --ft-comp-button-secondary-bg: ButtonFace;
+      --ft-comp-button-secondary-hover-bg: ButtonFace;
+      --ft-comp-button-secondary-active-bg: ButtonFace;
+      --ft-comp-button-secondary-border: ButtonBorder;
+      --ft-comp-button-secondary-text: ButtonText;
+      --ft-comp-button-outline-soft-border: ButtonBorder;
+      --ft-comp-button-danger-bg: Highlight;
+      --ft-comp-button-danger-hover-bg: Highlight;
+      --ft-comp-button-danger-active-bg: Highlight;
+      --ft-comp-status-success-solid-bg: Highlight;
+      --ft-comp-status-warning-solid-bg: Highlight;
+      --ft-comp-status-error-solid-bg: Highlight;
+      --ft-comp-status-neutral-solid-bg: Highlight;
+      --ft-shell-bg: Canvas;
+      --ft-canvas-bg: Canvas;
+      --ft-selected: Highlight;
+      --ft-hover: ButtonFace;
+      --ft-brand-soft: ButtonFace;
+      --ft-brand-soft-border: ButtonBorder;
+      --ft-sys-accent-strong: LinkText;
+      --ft-sys-focus-ring: transparent;
+      --ft-comp-tooltip-bg: CanvasText;
+      --ft-comp-tooltip-text: Canvas;
+      --ft-comp-badge-bg: ButtonFace;
+      --ft-comp-badge-text: ButtonText;
+      --ft-shadow-sm: none;
+      --ft-shadow-md: none;
+      --ft-shadow-lg: none;
+      --ft-comp-panel-shadow: none;
+      --ft-sys-status-success: CanvasText;
+      --ft-sys-status-success-soft: Canvas;
+      --ft-sys-status-success-text: CanvasText;
+      --ft-sys-status-success-border: ButtonBorder;
+      --ft-sys-status-warning: CanvasText;
+      --ft-sys-status-warning-soft: Canvas;
+      --ft-sys-status-warning-text: CanvasText;
+      --ft-sys-status-warning-border: ButtonBorder;
+      --ft-sys-status-error: CanvasText;
+      --ft-sys-status-error-soft: Canvas;
+      --ft-sys-status-error-text: CanvasText;
+      --ft-sys-status-error-border: ButtonBorder;
+      --ft-sys-status-info: CanvasText;
+      --ft-sys-status-info-soft: Canvas;
+      --ft-sys-status-info-text: CanvasText;
+      --ft-sys-status-info-border: ButtonBorder;
+
+    }
+  }
+}

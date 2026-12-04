@@ -1,5 +1,5 @@
 import React from 'react';
-import { ClockCircleOutlined } from '@ant-design/icons';
+import { Clock } from 'lucide-react';
 import { Tooltip } from 'antd';
 
 interface StageTimingsProps {
@@ -43,7 +43,7 @@ export const StageTimings: React.FC<StageTimingsProps> = ({
       return (
         <Tooltip title="总耗时">
           <span className="telemetry-chip timing-chip">
-            <ClockCircleOutlined /> {formatDuration(timings.total)}
+            <Clock /> {formatDuration(timings.total)}
           </span>
         </Tooltip>
       );
@@ -55,7 +55,7 @@ export const StageTimings: React.FC<StageTimingsProps> = ({
   return (
     <div className="stage-timings">
       <div className="stage-timings-header">
-        <ClockCircleOutlined />
+        <Clock />
         <span className="stage-timings-title">阶段耗时</span>
         {timings.total && (
           <span className="stage-timings-total">

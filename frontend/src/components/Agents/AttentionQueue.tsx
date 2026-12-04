@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Empty, Segmented, Tag } from 'antd';
-import { ArrowRightOutlined } from '@ant-design/icons';
+import { ArrowRight } from 'lucide-react';
 import type { AgentStatus } from '../../types';
 import RepairSummary from './RepairSummary';
 
@@ -51,7 +51,7 @@ export default function AttentionQueue({ agents, loading, onReview }: {
           <h3>{agent.current_bug?.title || agent.name}</h3>
           {agent.attention!.kind === 'acceptance' ? <RepairSummary summary={agent.repair_summary} /> : <p>{agent.attention!.summary}</p>}
         </div>
-        {reviewable ? <Button type="primary" onClick={() => onReview(agent.agent_id)}>{kind.action}<ArrowRightOutlined /></Button> : <Link to={`/agents/${encodeURIComponent(agent.agent_id)}${agent.attention!.kind === 'question' ? '#reply' : ''}`}><Button>{kind.action}<ArrowRightOutlined /></Button></Link>}
+        {reviewable ? <Button type="primary" onClick={() => onReview(agent.agent_id)}>{kind.action}<ArrowRight /></Button> : <Link to={`/agents/${encodeURIComponent(agent.agent_id)}${agent.attention!.kind === 'question' ? '#reply' : ''}`}><Button>{kind.action}<ArrowRight /></Button></Link>}
       </article>;
     })}</div> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={loading ? '正在刷新任务…' : pending.length ? '这一类暂时没有待办' : '当前没有等待你处理的任务'} />}
   </section>;

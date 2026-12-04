@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { Alert, Button, Descriptions, Image, Skeleton, Tag } from 'antd';
-import { ArrowLeftOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
+import { ArrowLeft, Download, RotateCw } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import axios from 'axios';
 import DOMPurify from 'dompurify';
@@ -106,13 +106,9 @@ export default function BugDetail({
   const content: ReactNode = (
     <>
       {!embedded && (
-        <div className="page-heading">
-          <div>
-            <div className="page-eyebrow">🔍 BUG DOSSIER</div>
-            <h1>Bug 详情档案</h1>
-          </div>
+        <div className="page-actions">
           <Link to="/bugs">
-            <Button icon={<ArrowLeftOutlined />}>返回 Bug 列表</Button>
+            <Button icon={<ArrowLeft />}>返回 Bug 列表</Button>
           </Link>
         </div>
       )}
@@ -124,7 +120,7 @@ export default function BugDetail({
           showIcon
           message={error}
           action={
-            <Button icon={<ReloadOutlined />} onClick={() => setReload((value) => value + 1)}>
+            <Button icon={<RotateCw />} onClick={() => setReload((value) => value + 1)}>
               重试
             </Button>
           }
@@ -170,7 +166,7 @@ export default function BugDetail({
                   message="部分图片或视频加载失败，请刷新详情以重新获取文件地址。"
                   action={
                     <Button
-                      icon={<ReloadOutlined />}
+                      icon={<RotateCw />}
                       onClick={() => setReload((value) => value + 1)}
                     >
                       刷新
@@ -240,7 +236,7 @@ export default function BugDetail({
                         {url && (
                           <Button
                             type="link"
-                            icon={<DownloadOutlined />}
+                            icon={<Download />}
                             href={url}
                             target="_blank"
                             rel="noopener noreferrer"

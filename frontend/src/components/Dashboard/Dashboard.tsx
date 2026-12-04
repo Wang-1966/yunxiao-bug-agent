@@ -1,12 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Empty, Table, Tag, Drawer, Space } from 'antd';
 import { Link } from 'react-router-dom';
-import {
-  BugOutlined,
-  RobotOutlined,
-  CheckCircleOutlined,
-  FireOutlined,
-} from '@ant-design/icons';
+import { BugIcon, Bot, CircleCheck, Flame } from 'lucide-react';
 import { bugService } from '../../services/bugService';
 import BugLink from '../Bugs/BugLink';
 import BugDetail from '../Bugs/BugDetail';
@@ -125,20 +120,13 @@ const Dashboard: React.FC = () => {
 
   return (
     <div>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">⚡ SQUAD COMMAND CENTER</div>
-          <h1>仪表盘</h1>
-          <p className="page-subtitle">
-            实时总览云效悬赏池、特工队工位闯关进度与战果统计
-          </p>
-        </div>
+      <div className="page-actions">
         <Space wrap>
           <Link to="/agents">
-            <Button icon={<RobotOutlined />}>巡视 Agent 工位</Button>
+            <Button icon={<Bot />}>巡视 Agent 工位</Button>
           </Link>
           <Link to="/bugs">
-            <Button type="primary" icon={<BugOutlined />}>
+            <Button type="primary" icon={<BugIcon />}>
               前往 Bug 悬赏榜
             </Button>
           </Link>
@@ -151,7 +139,7 @@ const Dashboard: React.FC = () => {
           <div className="metric-label">
             悬赏池总 Bug 数
             <span className="metric-icon">
-              <BugOutlined />
+              <BugIcon />
             </span>
           </div>
           <div className="metric-value">{stats.total}</div>
@@ -162,7 +150,7 @@ const Dashboard: React.FC = () => {
           <div className="metric-label">
             S 级关键悬赏
             <span className="metric-icon">
-              <FireOutlined />
+              <Flame />
             </span>
           </div>
           <div className="metric-value">{stats.critical}</div>
@@ -173,7 +161,7 @@ const Dashboard: React.FC = () => {
           <div className="metric-label">
             已通关消灭
             <span className="metric-icon">
-              <CheckCircleOutlined />
+              <CircleCheck />
             </span>
           </div>
           <div className="metric-value">{stats.resolved}</div>
@@ -184,7 +172,7 @@ const Dashboard: React.FC = () => {
           <div className="metric-label">
             在线作战 Agent
             <span className="metric-icon">
-              <RobotOutlined />
+              <Bot />
             </span>
           </div>
           <div className="metric-value">{activeAgents.length}</div>

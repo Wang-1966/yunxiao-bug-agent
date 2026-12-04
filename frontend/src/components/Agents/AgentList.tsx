@@ -14,14 +14,7 @@ import {
   Segmented,
   Alert,
 } from 'antd';
-import {
-  StopOutlined,
-  ReloadOutlined,
-  DeleteOutlined,
-  DownOutlined,
-  DesktopOutlined,
-  BarsOutlined,
-} from '@ant-design/icons';
+import { Square, RotateCw, Trash2, ChevronDown, Monitor, List } from 'lucide-react';
 import { agentService } from '../../services/agentService';
 import { bugService } from '../../services/bugService';
 import BugLink from '../Bugs/BugLink';
@@ -281,7 +274,7 @@ const AgentList: React.FC = () => {
                   <Space.Compact size="small">
                     <Button
                       size="small"
-                      icon={<ReloadOutlined />}
+                      icon={<RotateCw />}
                       loading={retrying}
                       disabled={disabled}
                       title="从失败的阶段继续，复用已有工作树和分析结果"
@@ -297,7 +290,7 @@ const AgentList: React.FC = () => {
                         onClick: () => handleRetry(record, true),
                       }}
                     >
-                      <Button size="small" icon={<DownOutlined />} disabled={disabled} />
+                      <Button size="small" icon={<ChevronDown />} disabled={disabled} />
                     </Dropdown>
                   </Space.Compact>
                 );
@@ -306,7 +299,7 @@ const AgentList: React.FC = () => {
               <Button
                 size="small"
                 danger
-                icon={<StopOutlined />}
+                icon={<Square />}
                 loading={stoppingAgents.includes(record.agent_id)}
                 onClick={() => handleStop(record.agent_id)}
               >
@@ -317,7 +310,7 @@ const AgentList: React.FC = () => {
           <Button
             size="small"
             danger
-            icon={<DeleteOutlined />}
+            icon={<Trash2 />}
             loading={deletingAgents.includes(record.agent_id)}
             disabled={stoppingAgents.includes(record.agent_id)}
             onClick={() => confirmDelete(record)}
@@ -332,15 +325,7 @@ const AgentList: React.FC = () => {
 
   return (
     <div>
-      <div className="page-heading">
-        <div>
-          <div className="page-eyebrow">🤖 AGENT WORKSTATIONS</div>
-          <h1>修复任务与待办</h1>
-          <p className="page-subtitle">
-            先处理需要你决定的事项，再查看各个任务的修复进展
-          </p>
-        </div>
-
+      <div className="page-actions">
         <Space wrap>
           <Segmented
             value={statusFilter}
@@ -369,8 +354,8 @@ const AgentList: React.FC = () => {
             value={viewMode}
             onChange={(val) => setViewMode(val as 'office' | 'table')}
             options={[
-              { value: 'office', icon: <DesktopOutlined />, label: '办公室' },
-              { value: 'table', icon: <BarsOutlined />, label: '紧凑表格' },
+              { value: 'office', icon: <Monitor />, label: '办公室' },
+              { value: 'table', icon: <List />, label: '紧凑表格' },
             ]}
           />
         </Space>

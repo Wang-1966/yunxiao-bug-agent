@@ -1,84 +1,90 @@
 import { create } from 'zustand';
 
-export type UIThemeMode = 'warm' | 'arcade' | 'cyber';
+export type UIThemeMode = 'light' | 'dark' | 'system';
 
-export interface ThemeMeta {
-  id: UIThemeMode;
-  name: string;
-  shortName: string;
-  tagline: string;
-  badge: string;
-  primaryColor: string;
-  isDark?: boolean;
+export const UI_THEMES = {
+  light: { id: 'light', name: '浅色', tagline: '浅色主题', badge: '浅色' },
+  dark: { id: 'dark', name: '深色', tagline: '深色主题', badge: '深色' },
+  system: { id: 'system', name: '跟随系统', tagline: '自动跟随系统外观', badge: '跟随系统' },
+} satisfies Record<UIThemeMode, { id: UIThemeMode; name: string; tagline: string; badge: string }>;
+
+export const ACCENT_COLORS = [
+  { id: 'blue', name: '天际蓝' },
+  { id: 'clay', name: '陶土橙' },
+  { id: 'jade', name: '翡翠绿' },
+  { id: 'violet', name: '鸢尾紫' },
+  { id: 'rose', name: '玫瑰红' },
+] as const;
+export type AccentColor = (typeof ACCENT_COLORS)[number]['id'];
+const ACCENT_STORAGE_KEY = 'yunxiao_ui_accent_color';
+
+function getInitialAccent(): AccentColor {
+  try {
+    const saved = localStorage.getItem(ACCENT_STORAGE_KEY);
+    return ACCENT_COLORS.find((color) => color.id === saved)?.id ?? 'blue';
+  } catch {
+    return 'blue';
+  }
 }
-
-export const UI_THEMES: Record<UIThemeMode, ThemeMeta> = {
-  warm: {
-    id: 'warm',
-    name: '暖调工作台',
-    shortName: '暖调',
-    tagline: '陶土暖色 · 手作质感与灵动角色插画',
-    badge: '☀️ 暖调',
-    primaryColor: '#DA7756',
-    isDark: false,
-  },
-  arcade: {
-    id: 'arcade',
-    name: '复古街机悬赏',
-    shortName: '街机',
-    tagline: '新粗野主义描边 · 闯关悬赏街机感',
-    badge: '🕹️ 街机',
-    primaryColor: '#E85D3F',
-    isDark: false,
-  },
-  cyber: {
-    id: 'cyber',
-    name: '极客暗夜终端',
-    shortName: '暗夜',
-    tagline: '深空霓虹 HUD · 沉浸式代码实验室',
-    badge: '⚡ 暗夜',
-    primaryColor: '#38BDF8',
-    isDark: true,
-  },
-};
 
 const STORAGE_KEY = 'yunxiao_ui_theme_mode';
 
 function getInitialTheme(): UIThemeMode {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY) as UIThemeMode | null;
-    if (saved && saved in UI_THEMES) {
-      return saved;
-    }
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+    // Preserve the light/dark preference when upgrading from the original themes.
+    if (saved === 'cyber') return 'dark';
+    if (saved === 'warm' || saved === 'arcade') return 'light';
   } catch {
-    // ignore storage errors
+    // System appearance remains usable when storage is unavailable.
   }
-  return 'warm';
+  return 'system';
 }
+
+function applyTheme(mode: UIThemeMode) {
+  document.documentElement.setAttribute('data-theme', mode);
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute(
+    'content', mode === 'system' ? 'light dark' : mode,
+  );
+}
+
+const initialTheme = getInitialTheme();
+applyTheme(initialTheme);
+const initialAccent = getInitialAccent();
+document.documentElement.setAttribute('data-accent', initialAccent);
 
 interface ThemeStore {
   themeMode: UIThemeMode;
+  accentColor: AccentColor;
+  setAccentColor: (color: AccentColor) => void;
   setThemeMode: (mode: UIThemeMode) => void;
   cycleTheme: () => void;
 }
 
 export const useThemeStore = create<ThemeStore>((set, get) => ({
-  themeMode: getInitialTheme(),
-  setThemeMode: (mode: UIThemeMode) => {
+  themeMode: initialTheme,
+  accentColor: initialAccent,
+  setAccentColor: (color) => {
+    try {
+      localStorage.setItem(ACCENT_STORAGE_KEY, color);
+    } catch {
+      // Accent changes remain available without persistent storage.
+    }
+    document.documentElement.setAttribute('data-accent', color);
+    set({ accentColor: color });
+  },
+  setThemeMode: (mode) => {
     try {
       localStorage.setItem(STORAGE_KEY, mode);
     } catch {
-      // ignore storage errors
+      // Theme changes still work for this session when storage is unavailable.
     }
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', mode);
-    }
+    applyTheme(mode);
     set({ themeMode: mode });
   },
   cycleTheme: () => {
-    const order: UIThemeMode[] = ['warm', 'arcade', 'cyber'];
-    const current = get().themeMode;
-    const next = order[(order.indexOf(current) + 1) % order.length];
-    get().setThemeMode(next);
+    const order: UIThemeMode[] = ['light', 'dark', 'system'];
+    get().setThemeMode(order[(order.indexOf(get().themeMode) + 1) % order.length]);
   },
 }));

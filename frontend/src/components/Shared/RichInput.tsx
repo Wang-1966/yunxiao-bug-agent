@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Image, Tooltip, message } from 'antd';
-import { BoldOutlined, ItalicOutlined, OrderedListOutlined, UnorderedListOutlined, UndoOutlined, RedoOutlined, DeleteOutlined, PaperClipOutlined } from '@ant-design/icons';
+import { Bold, Italic, ListOrdered, List, Undo2, Redo2, Trash2, Paperclip } from 'lucide-react';
 import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, generateJSON, useEditor } from '@tiptap/react';
 import type { Editor, JSONContent, NodeViewProps } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -16,7 +16,7 @@ import { IMAGE_TYPES, MAX_IMAGES, MAX_IMAGE_BYTES, readDataUrl } from '../../uti
 function InlineScreenshot({ node, selected, deleteNode, editor }: NodeViewProps) {
   return <NodeViewWrapper className={`rich-input-image${selected ? ' is-selected' : ''}`} contentEditable={false}>
     <Image src={node.attrs.src} alt="粘贴的复现截图" style={{ maxHeight: 240, objectFit: 'contain' }} />
-    {editor.isEditable && <Button size="small" icon={<DeleteOutlined />} aria-label="删除这张截图" onClick={() => { if (editor.isEditable) deleteNode(); }} />}
+    {editor.isEditable && <Button size="small" icon={<Trash2 />} aria-label="删除这张截图" onClick={() => { if (editor.isEditable) deleteNode(); }} />}
   </NodeViewWrapper>;
 }
 
@@ -168,12 +168,12 @@ export default function RichInput({ id, value, onChange, placeholder, maxLength,
 
   if (!editor) return null;
   const controls = [
-    { label: '加粗', icon: <BoldOutlined />, active: editor.isActive('bold'), run: () => editor.chain().focus().toggleBold().run() },
-    { label: '斜体', icon: <ItalicOutlined />, active: editor.isActive('italic'), run: () => editor.chain().focus().toggleItalic().run() },
-    { label: '无序列表', icon: <UnorderedListOutlined />, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
-    { label: '有序列表', icon: <OrderedListOutlined />, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
-    { label: '撤销', icon: <UndoOutlined />, active: false, unavailable: !editor.can().undo(), run: () => editor.chain().focus().undo().run() },
-    { label: '重做', icon: <RedoOutlined />, active: false, unavailable: !editor.can().redo(), run: () => editor.chain().focus().redo().run() },
+    { label: '加粗', icon: <Bold />, active: editor.isActive('bold'), run: () => editor.chain().focus().toggleBold().run() },
+    { label: '斜体', icon: <Italic />, active: editor.isActive('italic'), run: () => editor.chain().focus().toggleItalic().run() },
+    { label: '无序列表', icon: <List />, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
+    { label: '有序列表', icon: <ListOrdered />, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
+    { label: '撤销', icon: <Undo2 />, active: false, unavailable: !editor.can().undo(), run: () => editor.chain().focus().undo().run() },
+    { label: '重做', icon: <Redo2 />, active: false, unavailable: !editor.can().redo(), run: () => editor.chain().focus().redo().run() },
   ];
   return <div className={`rich-input${variant === 'chat' ? ' rich-input-chat' : ''}${disabled || reading ? ' is-disabled' : ''}`}>
     {variant === 'default' && <div className="rich-input-toolbar" role="toolbar" aria-label="文字格式">
@@ -195,7 +195,7 @@ export default function RichInput({ id, value, onChange, placeholder, maxLength,
             if (files.length) void insertImages(editor, files);
           }} />
         <Tooltip title="添加截图">
-          <Button type="text" icon={<PaperClipOutlined />} aria-label="添加截图" disabled={disabled || reading}
+          <Button type="text" icon={<Paperclip />} aria-label="添加截图" disabled={disabled || reading}
             onMouseDown={(event) => event.preventDefault()} onClick={() => fileInputRef.current?.click()} />
         </Tooltip>
         <span className="rich-input-attachment-hint">粘贴或添加截图</span>

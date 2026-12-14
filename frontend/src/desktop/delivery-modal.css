@@ -295,6 +295,12 @@
   color: var(--ft-sys-text-tertiary);
 }
 
+.delivery-post-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+
 .delivery-inline-alert {
   display: flex;
   align-items: flex-start;

@@ -8,7 +8,7 @@ import type { AgentDefaults, CodexDefaults, ModelCatalog } from "./modelPreferen
 import { ChatComposer, type ComposerImage } from "./ChatComposer";
 import { defaultPermission } from "./permissions";
 import { SessionChat, type ChatEntry, type ChatRequest } from "./SessionChat";
-import { DeliveryModal, type BugWorkflowStatuses, type CommitDeliveryResult, type DeliveryPreview, type PushDeliveryResult } from "./DeliveryModal";
+import { DeliveryModal, type BugWorkflowStatuses, type CommitDeliveryResult, type DeliveryPreview, type PostDeliveryOutcome, type PushDeliveryResult } from "./DeliveryModal";
 import { ConversationProject, type ConversationTarget } from "./ConversationProject";
 import { RepairRepositoryPicker } from "./RepairRepositoryPicker";
 import { AgentMascot } from "../components/Shared/AgentMascot";
@@ -108,6 +108,17 @@ type Desktop = BugBridge & {
     (p: Params) => Promise<void>
   >;
 const api = (window as unknown as { workbench: Desktop }).workbench;
+
+/** 提示推送后附加流程（合并 test / Jenkins）的结果 */
+function notifyPostDelivery(outcome: PostDeliveryOutcome | undefined) {
+  if (!outcome) return;
+  if (outcome.mergeMessage) {
+    if (outcome.merge === "failed") message.warning(outcome.mergeMessage, 6);
+    else if (outcome.merge === "conflict") message.info(outcome.mergeMessage, 6);
+    else message.success(outcome.mergeMessage);
+  }
+  if (outcome.jenkinsQueued) message.info("已交给 Agent 通过 MCP 触发 Jenkins 构建，结果见会话记录");
+}
 const localProjects = {
   list: () => api.projects(),
   branches: (repo: string) => api.branches({ repo }),
@@ -791,6 +802,7 @@ function Workbench() {
                     if (pushed.pushed) {
                       const rebaseHint = pushed.rebasedCount > 0 ? `（已自动拉取合并远端 ${pushed.rebasedCount} 个新提交）` : "";
                       message.success(`已推送到 ${pushed.upstream}${rebaseHint}`);
+                      notifyPostDelivery(pushed.postDelivery);
                     } else {
                       message.warning(pushed.failure?.summary || "推送已打断，请选择处理方式");
                       await openDeliveryModal(id);
@@ -876,14 +888,15 @@ function Workbench() {
               const statusHint = result.yunxiaoUpdated ? `，云效状态已更新为「${result.yunxiaoStatusName}」` : "";
               message.success(result.pushed ? `已提交并推送（${result.shortCommit}${rebaseHint}）${statusHint}` : `已本地提交（${result.shortCommit}）${statusHint}`);
               if (result.yunxiaoError) message.warning(`云效状态更新失败：${result.yunxiaoError}`);
+              notifyPostDelivery(result.postDelivery);
             }
             return result;
           }}
-          onRetryPush={async (yunxiaoStatus) => {
+          onRetryPush={async (yunxiaoStatus, postDelivery) => {
             let pushed!: PushDeliveryResult;
             setBusy(true);
             try {
-              pushed = await api.pushDelivery({ id, yunxiaoStatus });
+              pushed = await api.pushDelivery({ id, yunxiaoStatus, postDelivery });
             } finally {
               setBusy(false);
             }
@@ -894,6 +907,7 @@ function Workbench() {
               const statusHint = pushed.yunxiaoUpdated ? `，云效状态已更新为「${pushed.yunxiaoStatusName}」` : "";
               message.success(`已推送到 ${pushed.upstream}${rebaseHint}${statusHint}`);
               if (pushed.yunxiaoError) message.warning(`云效状态更新失败：${pushed.yunxiaoError}`);
+              notifyPostDelivery(pushed.postDelivery);
             } else {
               message.warning(pushed.failure?.summary || "推送仍未成功，建议交给 Agent 解决冲突");
             }
@@ -908,10 +922,10 @@ function Workbench() {
               setBusy(false);
             }
           }}
-          onResolveWithAgent={async (yunxiaoStatus) => {
+          onResolveWithAgent={async (yunxiaoStatus, postDelivery) => {
             setBusy(true);
             try {
-              await api.resolvePushWithAgent({ id, yunxiaoStatus });
+              await api.resolvePushWithAgent({ id, yunxiaoStatus, postDelivery });
               setDeliveryOpen(false);
               setDeliveryPreview(null);
               message.info("已交给 Agent 拉取远端代码并解决冲突，完成后将自动推送结单");

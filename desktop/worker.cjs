@@ -34,6 +34,12 @@ const {
   beginAgentConflictRebase,
   completeAgentRebaseAndPush,
   cleanupAgentRebaseState,
+  TEST_BRANCH,
+  beginTestMerge,
+  pushTestBranch,
+  finishTestMerge,
+  mergeIntoTestBranch,
+  completeAgentTestMerge,
 } = require("./delivery.cjs");
 const { filesFor, prepareFiles, download, downloadToFile, previewFiles } = require("./bug-context.cjs");
 const { BUG_TASK_INTRO, descriptionText, readableBugEntries, taskPresentation } = require("./bug-message.cjs");
@@ -415,12 +421,116 @@ function buildPushResolutionPrompt(session, prep) {
     "工作区无关未提交文件已临时安全暂存。请你排查上述推送失败原因：如果是代码、静态检查或测试问题，请直接修改对应文件并验证通过（不要自行执行 git commit / git stash / git push，回合结束后工作台会自动更新本次提交、恢复暂存文件并重新推送）；如果是凭据权限或受保护分支限制，请明确说明原因与处理建议。",
   ].filter(Boolean).join("\n\n");
 }
+// ---- 推送成功后的附加流程：合并 test 分支 + 交给 Agent 通过 MCP 触发 Jenkins ----
+function normalizePostDelivery(s, options) {
+  const mergeTest = Boolean(options?.mergeTest);
+  // Jenkins 只构建 test 分支：仅在本次会合并到 test 或会话本身就在 test 分支时允许。
+  const jenkins = Boolean(options?.jenkins) && (mergeTest || s.branch === TEST_BRANCH);
+  return mergeTest || jenkins ? { mergeTest, jenkins } : null;
+}
+function queueInternalTurn(s, payload) {
+  db.prepare("INSERT INTO outbox(session,payload) VALUES(?,?)").run(
+    s.id,
+    JSON.stringify({ taskDelivery: false, ...payload, id: s.id }),
+  );
+  if (!active.has(s.id)) startNextMessage(s);
+}
+function queueJenkinsBuild(s) {
+  queueInternalTurn(s, {
+    jenkinsBuild: true,
+    text: "请通过已配置的 MCP 工具触发 test 环境的 Jenkins 构建，并汇报构建结果。",
+  });
+}
+function reportTestMerge(s, { pushRes, upstream, restored, jenkinsAfter, byAgent }) {
+  let ok = true;
+  if (!pushRes) {
+    entry(s.id, "工作台", `${upstream} 已包含 ${s.branch} 的全部提交，无需合并`);
+  } else if (pushRes.pushed) {
+    entry(s.id, "工作台", `${byAgent ? "Agent 已解决冲突，" : ""}已将 ${s.branch} 合并并推送到 ${pushRes.upstream}（${pushRes.shortCommit}）`);
+  } else {
+    ok = false;
+    entry(s.id, "工作台", `合并到 ${pushRes.upstream || upstream} 未完成（已恢复工作区现场）：${pushRes.summary}${pushRes.rawError ? "\n" + pushRes.rawError : ""}`);
+  }
+  if (restored?.warning) entry(s.id, "工作台", restored.warning);
+  if (ok && jenkinsAfter) queueJenkinsBuild(s);
+}
+async function runPostDelivery(s, options, { repoLocked = false } = {}) {
+  const opts = normalizePostDelivery(s, options);
+  if (!opts) return null;
+  const outcome = { merge: null, mergeMessage: "", jenkinsQueued: false };
+  if (opts.mergeTest && s.branch === TEST_BRANCH) {
+    outcome.merge = "skipped";
+    outcome.mergeMessage = "当前已在 test 分支，已跳过合并";
+    entry(s.id, "工作台", outcome.mergeMessage);
+  } else if (opts.mergeTest) {
+    let res;
+    try {
+      res = repoLocked
+        ? await mergeIntoTestBranch(s.cwd, s.branch)
+        : await exclusive(s.repo, () => mergeIntoTestBranch(s.cwd, s.branch));
+    } catch (e) {
+      outcome.merge = "failed";
+      outcome.mergeMessage = `合并到 test 失败：${e.message}`;
+      entry(s.id, "工作台", outcome.mergeMessage);
+      return outcome;
+    }
+    if (res.conflict) {
+      outcome.merge = "conflict";
+      outcome.mergeMessage = `合并到 ${res.upstream} 时遇到冲突（${res.conflictFiles.join("、") || "未知文件"}），已恢复工作区并交给 Agent 解决`;
+      entry(s.id, "工作台", outcome.mergeMessage);
+      if (res.warning) entry(s.id, "工作台", res.warning);
+      queueInternalTurn(s, {
+        testMergeResolution: true,
+        jenkinsAfter: opts.jenkins,
+        text: `请解决修复分支 ${s.branch} 合并到 test 分支时的代码冲突。`,
+      });
+      return outcome;
+    }
+    if (!res.merged) {
+      outcome.merge = "failed";
+      outcome.mergeMessage = `合并到 ${res.upstream} 未完成（已恢复工作区现场）：${res.summary}`;
+      entry(s.id, "工作台", outcome.mergeMessage + (res.rawError ? "\n" + res.rawError : ""));
+      if (res.warning) entry(s.id, "工作台", res.warning);
+      return outcome;
+    }
+    outcome.merge = res.alreadyMerged ? "already" : "merged";
+    outcome.mergeMessage = res.alreadyMerged
+      ? `${res.upstream} 已包含 ${s.branch} 的全部提交，无需合并`
+      : `已将 ${s.branch} 合并并推送到 ${res.upstream}（${res.shortCommit}）`;
+    entry(s.id, "工作台", outcome.mergeMessage);
+    if (res.warning) entry(s.id, "工作台", res.warning);
+  }
+  if (opts.jenkins) {
+    queueJenkinsBuild(s);
+    outcome.jenkinsQueued = true;
+  }
+  return outcome;
+}
+function buildTestMergePrompt(prep) {
+  return [
+    `工作台在把修复分支 ${prep.sourceBranch} 合并到 ${prep.upstream} 时遇到代码冲突。工作区其他未提交改动已由工作台安全暂存；为完成合并，工作台已将仓库临时切换到本地 test 分支（已快进到 ${prep.upstream} 最新）并执行 \`git merge --no-ff ${prep.sourceBranch}\`，当前仓库正处于 git merge 冲突现场。这是工作台有意安排的特殊回合，请不要自行切换分支。`,
+    prep.sourceCommits.length ? `待合并的修复分支提交：\n${prep.sourceCommits.join("\n")}` : "",
+    prep.conflictFiles.length ? `冲突文件列表：\n${prep.conflictFiles.map((f) => "- " + f).join("\n")}` : "",
+    `请执行以下步骤完成冲突解决：\n1. 打开并编辑上述冲突文件（\`<<<<<<< HEAD\` 一侧是 test 分支现有代码，\`>>>>>>> ${prep.sourceBranch}\` 一侧是修复分支代码），在保留 test 分支已有功能的前提下融合本次修复，彻底清除所有 \`<<<<<<<\`、\`=======\`、\`>>>>>>>\` 冲突标记；\n2. 如有必要可运行最小必要的类型检查或单测验证；\n3. 修改保存完毕后直接结束回合汇报结果即可，**不要**执行 \`git add\`、\`git commit\`、\`git merge --continue\`、\`git merge --abort\`、\`git checkout\`、\`git stash\` 或 \`git push\`——你结束回合后，工作台会自动完成合并提交、推送 test 分支、切回 ${prep.sourceBranch} 并恢复暂存文件。`,
+  ].filter(Boolean).join("\n\n");
+}
+function buildJenkinsPrompt(s) {
+  const delivered = s.branch === TEST_BRANCH ? "已推送到远端 test 分支" : "已合并并推送到远端 test 分支";
+  return [
+    `本次修复代码${delivered}（本地仓库：${s.repo}）。请使用你已配置的 MCP 工具（例如 mcp-toolkit 的 jenkins_deploy_execute）触发该仓库 test 环境的 Jenkins 构建：`,
+    "1. 构建分支固定为 test；\n2. 根据仓库名称及项目配置（如 Jenkinsfile、部署脚本、package.json / pom.xml 中的应用名）确定 Jenkins 的 project 或 job，必要时可先调用 jenkins_deploy_dry_run 预检；仍无法确定时请停止并说明原因，不要猜测触发其他项目；\n3. 本回合只负责触发构建：不要修改任何文件，不要执行任何 git 命令；\n4. 完成后汇报使用的 project/job、构建号、构建结果及链接；如果当前没有可用的 Jenkins MCP 工具，请如实说明。",
+  ].join("\n\n");
+}
 async function runTurn(s, p, queueSeq) {
   const instructions = repairInstructions(s);
   const pi = s.agent === "pi";
   const acp = isAcpAgent(s.agent);
   const agentRoleName = pi ? "Pi" : acp ? (ACP_AGENTS[s.agent]?.displayName || "Antigravity") : "Codex";
   const isPushResolution = Boolean(p.pushResolution);
+  const isTestMergeResolution = Boolean(p.testMergeResolution);
+  const isJenkinsBuild = Boolean(p.jenkinsBuild);
+  const isPostDelivery = isTestMergeResolution || isJenkinsBuild;
+  const statusBeforeTurn = s.status;
   const previousCommit = s.commit;
   const piToolCalls = new Map();
   const acpToolCalls = new Map();
@@ -437,7 +547,7 @@ async function runTurn(s, p, queueSeq) {
   s.status = "运行中";
   s.deliveryReady = false;
   delete s.deliveryBlockedReason;
-  if (!isPushResolution) {
+  if (!isPushResolution && !isPostDelivery) {
     s.commit = null;
     s.pushed = false;
   }
@@ -727,6 +837,7 @@ async function runTurn(s, p, queueSeq) {
     }
   }
   let pushPrep = null;
+  let testMergePrep = null;
   try {
     if (
       !existsSync(s.cwd) ||
@@ -750,6 +861,7 @@ async function runTurn(s, p, queueSeq) {
         delete s.activePushStash;
         if (pushRes.pushed) {
           const pendingYx = s.pendingDelivery?.yunxiaoStatus || null;
+          const pendingPost = s.pendingDelivery?.postDelivery || null;
           const bugId = sessionBugId(s.id, s);
           s.commit = pushRes.commit;
           s.pushed = true;
@@ -770,10 +882,29 @@ async function runTurn(s, p, queueSeq) {
             if (yx.updated) entry(s.id, "工作台", `已将云效 Bug 状态更新为「${yx.statusName}」`);
             else if (yx.error) entry(s.id, "工作台", `云效状态更新失败：${yx.error}`);
           }
+          await runPostDelivery(s, pendingPost, { repoLocked: true });
           return;
         }
       }
       agentPrompt = buildPushResolutionPrompt(s, pushPrep);
+    } else if (isTestMergeResolution) {
+      testMergePrep = await beginTestMerge(s.cwd, s.branch);
+      s.activeTestMerge = { ...testMergePrep, conflictPreview: "" };
+      save(s);
+      if (testMergePrep.mode !== "conflict") {
+        // 远端 test 已变化导致本次无冲突（或已包含修复），工作台直接完成，无需 Agent。
+        const prep = testMergePrep;
+        const pushRes = prep.mode === "up_to_date" ? null : await pushTestBranch(s.cwd, prep);
+        const restored = await finishTestMerge(s.cwd, prep, { keepMerge: Boolean(pushRes?.pushed) });
+        testMergePrep = null;
+        delete s.activeTestMerge;
+        s.status = statusBeforeTurn;
+        reportTestMerge(s, { pushRes, upstream: prep.upstream, restored, jenkinsAfter: Boolean(p.jenkinsAfter), byAgent: false });
+        return;
+      }
+      agentPrompt = buildTestMergePrompt(testMergePrep);
+    } else if (isJenkinsBuild) {
+      agentPrompt = buildJenkinsPrompt(s);
     }
 
     const sessionsDir = path.join(root, "sessions", s.id);
@@ -899,7 +1030,24 @@ async function runTurn(s, p, queueSeq) {
       });
     }
     await finished;
-    if (isPushResolution && pushPrep) {
+    if (isTestMergeResolution && testMergePrep) {
+      const turnEntries = db.prepare("SELECT role,body,tool FROM entries WHERE session=? AND seq>? ORDER BY seq").all(s.id, turnStartSeq);
+      const agentTouched = [...extractSessionFiles(turnEntries, s.cwd)];
+      const prep = testMergePrep;
+      let pushRes;
+      try {
+        pushRes = await completeAgentTestMerge(s.cwd, prep, agentTouched);
+      } catch (err) {
+        pushRes = { pushed: false, upstream: prep.upstream, summary: err.message, rawError: "" };
+      }
+      const restored = await finishTestMerge(s.cwd, prep, { keepMerge: pushRes.pushed });
+      testMergePrep = null;
+      delete s.activeTestMerge;
+      s.status = statusBeforeTurn;
+      reportTestMerge(s, { pushRes, upstream: prep.upstream, restored, jenkinsAfter: Boolean(p.jenkinsAfter), byAgent: true });
+    } else if (isJenkinsBuild) {
+      s.status = statusBeforeTurn;
+    } else if (isPushResolution && pushPrep) {
       const turnEntries = db.prepare("SELECT role,body,tool FROM entries WHERE session=? AND seq>? ORDER BY seq").all(s.id, turnStartSeq);
       const agentTouched = [...extractSessionFiles(turnEntries, s.cwd)];
       const pushRes = await completeAgentRebaseAndPush(s.cwd, s.branch, pushPrep, agentTouched);
@@ -908,6 +1056,7 @@ async function runTurn(s, p, queueSeq) {
       delete s.activePushStash;
       if (pushRes.pushed) {
         const pendingYx = s.pendingDelivery?.yunxiaoStatus || null;
+        const pendingPost = s.pendingDelivery?.postDelivery || null;
         const bugId = sessionBugId(s.id, s);
         s.commit = pushRes.commit;
         s.pushed = true;
@@ -928,6 +1077,7 @@ async function runTurn(s, p, queueSeq) {
           if (yx.updated) entry(s.id, "工作台", `已将云效 Bug 状态更新为「${yx.statusName}」`);
           else if (yx.error) entry(s.id, "工作台", `云效状态更新失败：${yx.error}`);
         }
+        await runPostDelivery(s, pendingPost, { repoLocked: true });
       } else {
         s.commit = pushRes.commit || previousCommit;
         s.pushed = false;
@@ -945,13 +1095,25 @@ async function runTurn(s, p, queueSeq) {
     }
   } catch (e) {
     rt.flushText();
+    if (testMergePrep) {
+      const restored = await finishTestMerge(s.cwd, testMergePrep).catch(() => ({ warning: null }));
+      testMergePrep = null;
+      delete s.activeTestMerge;
+      if (restored?.warning) entry(s.id, "工作台", restored.warning);
+    }
     if (pushPrep) {
       const restored = await cleanupAgentRebaseState(s.cwd, pushPrep.stash).catch(() => ({ warning: null }));
       pushPrep = null;
       delete s.activePushStash;
       if (restored?.warning) entry(s.id, "工作台", restored.warning);
     }
-    if (isPushResolution) {
+    if (isPostDelivery) {
+      const msg = (rt.cancelled || e).message || String(e);
+      entry(s.id, "工作台", isTestMergeResolution
+        ? `合并到 test 回合未完成（已恢复工作区现场）：${msg}`
+        : `Jenkins 构建回合未完成：${msg}`);
+      s.status = statusBeforeTurn;
+    } else if (isPushResolution) {
       const msg = (rt.cancelled || e).message;
       entry(s.id, "工作台", "自动解决并推送未完成（已自动恢复工作区现场）：" + msg);
       s.commit = previousCommit;
@@ -971,6 +1133,11 @@ async function runTurn(s, p, queueSeq) {
       s.status = "已暂停";
     }
   } finally {
+    if (testMergePrep) {
+      await finishTestMerge(s.cwd, testMergePrep).catch(() => {});
+      testMergePrep = null;
+      delete s.activeTestMerge;
+    }
     if (pushPrep) {
       await cleanupAgentRebaseState(s.cwd, pushPrep.stash).catch(() => {});
       pushPrep = null;
@@ -1614,8 +1781,8 @@ const handlers = {
     notify();
     return { source_status: confirmedName };
   },
-  async commitDelivery({ id, files, message, push = false, yunxiaoStatus = null }) {
-    return exclusive(id, async () => {
+  async commitDelivery({ id, files, message, push = false, yunxiaoStatus = null, postDelivery = null }) {
+    const result = await exclusive(id, async () => {
       const s = get(id);
       if (active.has(id) || db.prepare("SELECT 1 FROM outbox WHERE session=?").get(id))
         throw Error("请等待 Agent 停止工作后再提交");
@@ -1670,6 +1837,7 @@ const handlers = {
           files: committed.files,
           message,
           yunxiaoStatus,
+          postDelivery,
         };
         save(s);
 
@@ -1739,9 +1907,12 @@ const handlers = {
         };
       });
     });
+    if (result.pushed) result.postDelivery = await runPostDelivery(get(id), postDelivery);
+    return result;
   },
-  async pushDelivery({ id, yunxiaoStatus = null }) {
-    return exclusive(id, async () => {
+  async pushDelivery({ id, yunxiaoStatus = null, postDelivery = null }) {
+    let targetPost = null;
+    const result = await exclusive(id, async () => {
       const s = get(id);
       if (active.has(id) || db.prepare("SELECT 1 FROM outbox WHERE session=?").get(id))
         throw Error("请等待 Agent 停止工作后再推送");
@@ -1749,6 +1920,7 @@ const handlers = {
       const bugId = sessionBugId(id, s);
       return exclusive(s.repo, async () => {
         const targetYunxiao = yunxiaoStatus || s.pendingDelivery?.yunxiaoStatus || null;
+        targetPost = postDelivery || s.pendingDelivery?.postDelivery || null;
         const syncRes = await syncAndPushBranch(s.cwd, s.branch);
         if (!syncRes.pushed) {
           const failure = toPushFailureRecord(syncRes);
@@ -1756,8 +1928,8 @@ const handlers = {
           s.pushed = false;
           s.status = "回合结束";
           s.pushFailure = failure;
-          if (targetYunxiao) {
-            s.pendingDelivery = { ...(s.pendingDelivery || {}), yunxiaoStatus: targetYunxiao };
+          if (targetYunxiao || targetPost) {
+            s.pendingDelivery = { ...(s.pendingDelivery || {}), yunxiaoStatus: targetYunxiao, postDelivery: targetPost };
           }
           save(s);
           entry(id, "工作台", `推送已打断：${failure.summary}`);
@@ -1817,6 +1989,8 @@ const handlers = {
         };
       });
     });
+    if (result.pushed) result.postDelivery = await runPostDelivery(get(id), targetPost);
+    return result;
   },
   async undoDeliveryCommit({ id }) {
     return exclusive(id, async () => {
@@ -1849,13 +2023,17 @@ const handlers = {
       });
     });
   },
-  async resolvePushWithAgent({ id, yunxiaoStatus = null }) {
+  async resolvePushWithAgent({ id, yunxiaoStatus = null, postDelivery = null }) {
     const s = get(id);
     if (active.has(id) || db.prepare("SELECT 1 FROM outbox WHERE session=?").get(id))
       throw Error("Agent 正在运行中，请稍候");
     if (s.workspaceMode !== "direct") throw Error("仅直接修改模式支持自动拉取变基与推送");
-    if (yunxiaoStatus) {
-      s.pendingDelivery = { ...(s.pendingDelivery || {}), yunxiaoStatus };
+    if (yunxiaoStatus || postDelivery) {
+      s.pendingDelivery = {
+        ...(s.pendingDelivery || {}),
+        ...(yunxiaoStatus ? { yunxiaoStatus } : {}),
+        ...(postDelivery ? { postDelivery } : {}),
+      };
       save(s);
     }
     enqueueMessage({
@@ -1952,6 +2130,10 @@ const migration = (async () => {
     if (s.activePushStash && s.cwd && existsSync(s.cwd)) {
       await cleanupAgentRebaseState(s.cwd, s.activePushStash).catch(() => {});
       delete s.activePushStash;
+    }
+    if (s.activeTestMerge && s.cwd && existsSync(s.cwd)) {
+      await finishTestMerge(s.cwd, s.activeTestMerge).catch(() => {});
+      delete s.activeTestMerge;
     }
     if (s.status === "运行中") {
       s.status = s.pushFailure ? "回合结束" : "已暂停";

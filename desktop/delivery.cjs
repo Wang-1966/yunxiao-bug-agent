@@ -881,7 +881,205 @@ function evaluateDeliveryReadiness({
   return { ready: true, reason: null };
 }
 
+// ---- 推送后合并到 test 分支（原地切换分支，结束后切回并恢复暂存） ----
+const TEST_BRANCH = "test";
+
+async function isMergeInProgress(repo) {
+  try {
+    await gitExec(repo, ["rev-parse", "-q", "--verify", "MERGE_HEAD"]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function localBranchExists(repo, branch) {
+  try {
+    await gitExec(repo, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// 搭建合并现场：暂存改动 → 切到 test 并快进到远端 → merge --no-ff 修复分支。
+// mode: "merged" 已本地合并待推送；"up_to_date" test 已包含修复分支；"conflict" 处于合并冲突现场。
+async function beginTestMerge(repo, sourceBranch) {
+  if (!existsSync(repo)) throw Error("项目仓库目录不存在");
+  if (await isRebaseInProgress(repo) || await isMergeInProgress(repo)) {
+    throw Error("当前仓库存在未完成的变基或合并，请先处理后再合并到 test");
+  }
+  const currentBranch = (await gitExec(repo, ["branch", "--show-current"])).trim();
+  if (!currentBranch) throw Error("仓库处于分离 HEAD，无法合并到 test");
+  if (sourceBranch && currentBranch !== sourceBranch) {
+    throw Error(`项目当前分支已变为 ${currentBranch}，与会话分支 ${sourceBranch} 不一致，已取消合并到 test`);
+  }
+  if (currentBranch === TEST_BRANCH) throw Error("当前已在 test 分支，无需合并");
+  const target = await resolveRemoteTarget(repo, currentBranch);
+  if (!target) throw Error("当前仓库未配置远端（remote），无法合并到 test");
+  const fetched = await fetchRemoteBranch(repo, target.remote, TEST_BRANCH);
+  if (!fetched.ok) {
+    const classified = classifyGitError(fetched.error, "fetch");
+    throw Error(`拉取远端 ${target.remote}/${TEST_BRANCH} 失败：${classified.rawError || classified.summary}`);
+  }
+  if (!fetched.exists || !fetched.remoteSha) throw Error(`远端不存在 ${target.remote}/${TEST_BRANCH} 分支`);
+
+  const prep = {
+    remote: target.remote,
+    upstream: `${target.remote}/${TEST_BRANCH}`,
+    sourceBranch: currentBranch,
+    stash: null,
+    switched: false,
+    createdLocalTest: false,
+    testBase: "",
+    mode: "",
+    conflictFiles: [],
+    conflictPreview: "",
+    sourceCommits: [],
+    finished: false,
+  };
+  try {
+    prep.stash = await stashUncommittedChanges(repo, fetched.remoteSha);
+    if (await localBranchExists(repo, TEST_BRANCH)) {
+      const localOnly = Number((await gitExec(repo, ["rev-list", "--count", `${fetched.remoteSha}..refs/heads/${TEST_BRANCH}`])).trim()) || 0;
+      if (localOnly > 0) {
+        throw Error(`本地 test 分支有 ${localOnly} 个未推送到 ${prep.upstream} 的提交，为避免误推送已取消合并，请先手动处理本地 test 分支`);
+      }
+      await gitExec(repo, ["checkout", "--quiet", TEST_BRANCH]);
+      prep.switched = true;
+      await gitExec(repo, ["merge", "--ff-only", "--quiet", fetched.remoteSha]);
+    } else {
+      await gitExec(repo, ["checkout", "--quiet", "-b", TEST_BRANCH, fetched.remoteSha]);
+      prep.switched = true;
+      prep.createdLocalTest = true;
+    }
+    prep.testBase = (await gitExec(repo, ["rev-parse", "HEAD"])).trim();
+    prep.sourceCommits = (await gitExec(repo, ["log", "--oneline", "-n", "10", `${prep.testBase}..${currentBranch}`]))
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!prep.sourceCommits.length) {
+      prep.mode = "up_to_date";
+      return prep;
+    }
+    try {
+      await gitExec(repo, ["merge", "--no-ff", "--no-edit", "-m", `Merge branch '${currentBranch}' into ${TEST_BRANCH}`, currentBranch]);
+      prep.mode = "merged";
+    } catch (mergeErr) {
+      if (!(await isMergeInProgress(repo))) throw Error(`合并到 test 失败：${cleanGitErrorText(mergeErr)}`);
+      const details = await collectRebaseConflictDetails(repo, "");
+      prep.mode = "conflict";
+      prep.conflictFiles = details.conflictFiles;
+      prep.conflictPreview = details.conflictPreview;
+    }
+    return prep;
+  } catch (error) {
+    await finishTestMerge(repo, prep).catch(() => {});
+    throw error;
+  }
+}
+
+async function pushTestBranch(repo, prep) {
+  try {
+    await gitExec(repo, ["push", prep.remote, `HEAD:refs/heads/${TEST_BRANCH}`]);
+    const head = (await gitExec(repo, ["rev-parse", "HEAD"])).trim();
+    return { pushed: true, upstream: prep.upstream, commit: head, shortCommit: head.slice(0, 7) };
+  } catch (error) {
+    const classified = classifyGitError(error, "push");
+    return {
+      pushed: false,
+      upstream: prep.upstream,
+      summary: classified.reason === "non_fast_forward"
+        ? `远端 ${prep.upstream} 在合并期间有新提交，推送被拒绝，请稍后重试`
+        : classified.summary,
+      rawError: classified.rawError,
+    };
+  }
+}
+
+// 幂等清理：中止合并 →（未推送时）回退本地 test → 切回修复分支 → 恢复暂存。
+async function finishTestMerge(repo, prep, { keepMerge = false } = {}) {
+  if (!prep || prep.finished) return { warning: null };
+  prep.finished = true;
+  if (await isMergeInProgress(repo)) {
+    await gitExec(repo, ["merge", "--abort"]).catch(() => {});
+  }
+  if (prep.switched) {
+    const current = (await gitExec(repo, ["branch", "--show-current"]).catch(() => "")).trim();
+    if (!keepMerge && current === TEST_BRANCH && prep.testBase) {
+      await gitExec(repo, ["reset", "--hard", "--quiet", prep.testBase]).catch(() => {});
+    }
+    try {
+      await gitExec(repo, ["checkout", "--quiet", prep.sourceBranch]);
+    } catch (error) {
+      return {
+        warning: `未能自动切回分支 ${prep.sourceBranch}（${cleanGitErrorText(error)}），请手动切回`
+          + (prep.stash?.marker ? `，并从 Git Stash（${prep.stash.marker}）恢复暂存改动` : ""),
+      };
+    }
+    if (!keepMerge && prep.createdLocalTest) {
+      await gitExec(repo, ["branch", "-D", TEST_BRANCH]).catch(() => {});
+    }
+  }
+  return restoreAutostash(repo, prep.stash);
+}
+
+// 工作台直接合并；冲突时恢复现场并返回 conflict，交由调用方决定是否交给 Agent。
+async function mergeIntoTestBranch(repo, sourceBranch) {
+  const prep = await beginTestMerge(repo, sourceBranch);
+  let result;
+  let keepMerge = false;
+  try {
+    if (prep.mode === "conflict") {
+      result = { merged: false, conflict: true, conflictFiles: prep.conflictFiles, upstream: prep.upstream, summary: `合并到 ${prep.upstream} 时遇到代码冲突` };
+    } else if (prep.mode === "up_to_date") {
+      result = { merged: true, alreadyMerged: true, upstream: prep.upstream, commit: prep.testBase, shortCommit: prep.testBase.slice(0, 7) };
+    } else {
+      const pushed = await pushTestBranch(repo, prep);
+      keepMerge = pushed.pushed;
+      result = pushed.pushed
+        ? { merged: true, alreadyMerged: false, upstream: pushed.upstream, commit: pushed.commit, shortCommit: pushed.shortCommit }
+        : { merged: false, conflict: false, upstream: pushed.upstream, summary: pushed.summary, rawError: pushed.rawError };
+    }
+  } catch (error) {
+    await finishTestMerge(repo, prep).catch(() => {});
+    throw error;
+  }
+  const restored = await finishTestMerge(repo, prep, { keepMerge });
+  return { ...result, warning: restored.warning };
+}
+
+// Agent 解决冲突后：校验冲突标记 → 完成合并提交 → 推送 test。调用方负责 finishTestMerge。
+async function completeAgentTestMerge(repo, prep, agentTouchedFiles = []) {
+  const current = (await gitExec(repo, ["branch", "--show-current"])).trim();
+  if (current !== TEST_BRANCH) throw Error(`仓库当前分支已变为 ${current || "分离 HEAD"}，无法完成 test 合并`);
+  if (await isMergeInProgress(repo)) {
+    const remaining = await findRemainingConflictFiles(repo, prep.conflictFiles);
+    if (remaining.length > 0) {
+      throw Error(`以下冲突文件中仍残留未解决的冲突标记：${remaining.join(", ")}`);
+    }
+    await gitExec(repo, ["add", "-u"]);
+    for (const rel of agentTouchedFiles) {
+      if (rel && existsSync(path.join(repo, rel))) {
+        await gitExec(repo, ["add", "--", rel]);
+      }
+    }
+    const unmerged = (await gitExec(repo, ["diff", "--name-only", "--diff-filter=U"])).trim();
+    if (unmerged) throw Error(`仍有未解决的冲突文件：${unmerged.split("\n").join(", ")}`);
+    await gitExec(repo, ["-c", "core.editor=true", "commit", "--no-edit"], { GIT_EDITOR: "true" });
+  }
+  const head = (await gitExec(repo, ["rev-parse", "HEAD"])).trim();
+  if (head === prep.testBase) throw Error("未检测到合并提交，test 合并状态已丢失");
+  return pushTestBranch(repo, prep);
+}
+
 module.exports = {
+  TEST_BRANCH,
+  beginTestMerge,
+  pushTestBranch,
+  finishTestMerge,
+  mergeIntoTestBranch,
+  completeAgentTestMerge,
   extractSessionFiles,
   parsePorcelainZ,
   isRebaseInProgress,

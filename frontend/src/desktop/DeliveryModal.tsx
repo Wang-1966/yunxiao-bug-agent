@@ -47,6 +47,20 @@ export type BugWorkflowStatuses = {
   statuses: { id: string; name: string }[];
 };
 
+export const TEST_BRANCH = "test";
+
+/** 推送成功后的可选附加流程 */
+export type PostDeliveryOptions = {
+  mergeTest: boolean;
+  jenkins: boolean;
+};
+
+export type PostDeliveryOutcome = {
+  merge: "merged" | "already" | "skipped" | "conflict" | "failed" | null;
+  mergeMessage: string;
+  jenkinsQueued: boolean;
+} | null;
+
 export type CommitDeliveryResult = {
   commit: string;
   shortCommit: string;
@@ -59,6 +73,7 @@ export type CommitDeliveryResult = {
   yunxiaoUpdated: boolean;
   yunxiaoStatusName: string;
   yunxiaoError: string | null;
+  postDelivery?: PostDeliveryOutcome;
 };
 
 export type PushDeliveryResult = {
@@ -73,6 +88,7 @@ export type PushDeliveryResult = {
   yunxiaoUpdated: boolean;
   yunxiaoStatusName: string;
   yunxiaoError: string | null;
+  postDelivery?: PostDeliveryOutcome;
 };
 
 type Props = {
@@ -88,10 +104,11 @@ type Props = {
     message: string;
     push: boolean;
     yunxiaoStatus: { id: string; name: string } | null;
+    postDelivery: PostDeliveryOptions | null;
   }) => Promise<CommitDeliveryResult>;
-  onRetryPush: (yunxiaoStatus: { id: string; name: string } | null) => Promise<PushDeliveryResult>;
+  onRetryPush: (yunxiaoStatus: { id: string; name: string } | null, postDelivery: PostDeliveryOptions | null) => Promise<PushDeliveryResult>;
   onUndoCommit: () => Promise<void>;
-  onResolveWithAgent: (yunxiaoStatus: { id: string; name: string } | null) => Promise<void>;
+  onResolveWithAgent: (yunxiaoStatus: { id: string; name: string } | null, postDelivery: PostDeliveryOptions | null) => Promise<void>;
   onCompleteOnly: (yunxiaoStatus: { id: string; name: string } | null) => Promise<void>;
 };
 
@@ -203,6 +220,8 @@ export function DeliveryModal({
   const [targetStatusId, setTargetStatusId] = useState<string>("");
   const [actionError, setActionError] = useState("");
   const [liveFailure, setLiveFailure] = useState<PushFailureRecord | null>(null);
+  const [mergeTest, setMergeTest] = useState(false);
+  const [jenkinsBuild, setJenkinsBuild] = useState(false);
 
   useEffect(() => {
     if (!open || !preview) return;
@@ -217,6 +236,8 @@ export function DeliveryModal({
   useEffect(() => {
     if (!open) {
       setTargetStatusId("");
+      setMergeTest(false);
+      setJenkinsBuild(false);
     }
   }, [open]);
 
@@ -276,6 +297,16 @@ export function DeliveryModal({
     return found ? { id: found.id, name: found.name } : null;
   }
 
+  const onTestBranch = preview?.branch === TEST_BRANCH;
+  // Jenkins 只构建 test：需勾选合并，或当前已在 test 分支。
+  const jenkinsAllowed = onTestBranch || mergeTest;
+
+  function selectedPostDelivery(): PostDeliveryOptions | null {
+    const merge = mergeTest && !onTestBranch;
+    const jenkins = jenkinsBuild && jenkinsAllowed;
+    return merge || jenkins ? { mergeTest: merge, jenkins } : null;
+  }
+
   function expandSelectedPaths() {
     const out: string[] = [];
     for (const file of preview?.files ?? []) {
@@ -294,6 +325,7 @@ export function DeliveryModal({
         message: commitMessage.trim(),
         push,
         yunxiaoStatus: selectedYunxiaoStatus(),
+        postDelivery: push ? selectedPostDelivery() : null,
       });
       if (push && result.interrupted && result.failure) {
         setLiveFailure(result.failure);
@@ -307,7 +339,7 @@ export function DeliveryModal({
   async function handleRetryPush() {
     setActionError("");
     try {
-      const result = await onRetryPush(selectedYunxiaoStatus());
+      const result = await onRetryPush(selectedYunxiaoStatus(), selectedPostDelivery());
       if (result.interrupted && result.failure) {
         setLiveFailure(result.failure);
         onRefresh();
@@ -333,7 +365,7 @@ export function DeliveryModal({
   async function handleResolveWithAgent() {
     setActionError("");
     try {
-      await onResolveWithAgent(selectedYunxiaoStatus());
+      await onResolveWithAgent(selectedYunxiaoStatus(), selectedPostDelivery());
     } catch (err) {
       setActionError(err instanceof Error ? err.message : String(err));
     }
@@ -625,6 +657,35 @@ export function DeliveryModal({
                 {workflowError && (
                   <span className="delivery-field-sub">云效状态列表加载失败（不影响代码提交）：{workflowError}</span>
                 )}
+              </div>
+            )}
+
+            {preview.hasRemote && (preview.files.length > 0 || hasPendingUnpushedCommit) && (
+              <div className="delivery-field">
+                <label className="delivery-field-label">
+                  <span>推送成功后的附加流程（可选）</span>
+                  <span className="delivery-field-sub">
+                    {onTestBranch ? "当前已在 test 分支，无需合并" : "合并时会临时切换到 test 分支，完成后自动切回"}
+                  </span>
+                </label>
+                <div className="delivery-post-options">
+                  <Checkbox
+                    checked={mergeTest && !onTestBranch}
+                    disabled={submitting || onTestBranch}
+                    onChange={(e) => setMergeTest(e.target.checked)}
+                  >
+                    合并到 test 分支并推送{onTestBranch ? "（已在 test，跳过）" : "（冲突时交给 Agent 解决）"}
+                  </Checkbox>
+                  <Tooltip title={jenkinsAllowed ? "" : "请先勾选「合并到 test 分支」，避免构建到不含本次修复的 test"}>
+                    <Checkbox
+                      checked={jenkinsBuild && jenkinsAllowed}
+                      disabled={submitting || !jenkinsAllowed}
+                      onChange={(e) => setJenkinsBuild(e.target.checked)}
+                    >
+                      交给 Agent 通过 MCP 触发 Jenkins 构建（test）
+                    </Checkbox>
+                  </Tooltip>
+                </div>
               </div>
             )}
           </div>

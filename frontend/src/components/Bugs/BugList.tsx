@@ -79,14 +79,14 @@ type LocalBugs = {
 
 function YunxiaoStatusCell({ bug, local, onChanged }: { bug: Bug; local?: LocalBugs; onChanged?: (status: string) => void }) {
   const current = bug.source_status || '';
-  const [options, setOptions] = useState<StatusOption[]>(current ? [{ value: current, label: current }] : []);
+  const [options, setOptions] = useState<StatusOption[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const displayOptions = useMemo(() => {
-    if (!current || options.some((item) => item.value === current)) return options;
-    return [{ value: current, label: current }, ...options];
-  }, [current, options]);
+  const displayOptions = useMemo(
+    () => options.filter((item) => item.value !== current),
+    [current, options],
+  );
 
   if (bug.source !== 'yunxiao') return <span className="bug-muted-dash">—</span>;
 
@@ -115,9 +115,17 @@ function YunxiaoStatusCell({ bug, local, onChanged }: { bug: Bug; local?: LocalB
         loading={busy}
         open={open}
         options={displayOptions}
+        notFoundContent={busy ? '加载中...' : '暂无可切换状态'}
         onDropdownVisibleChange={async (visible) => {
-          setOpen(visible);
-          if (!visible || loaded) return;
+          if (!visible) {
+            setOpen(false);
+            return;
+          }
+          if (loaded) {
+            setOpen(true);
+            return;
+          }
+          if (busy) return;
           setBusy(true);
           try {
             if (local?.loadBugStatuses) {
@@ -132,11 +140,13 @@ function YunxiaoStatusCell({ bug, local, onChanged }: { bug: Bug; local?: LocalB
               }
               setOptions(mapped);
               setLoaded(true);
+              setOpen(true);
             } else {
               const names = await bugService.yunxiaoStatuses(bug.bug_id);
               const merged = current && !names.includes(current) ? [current, ...names] : names;
               setOptions(merged.map((status) => ({ value: status, label: status })));
               setLoaded(true);
+              setOpen(true);
             }
           } catch (error) {
             message.error(errorDetail(error, '读取云效状态失败'));

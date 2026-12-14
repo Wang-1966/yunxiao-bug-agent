@@ -1,0 +1,41 @@
+.repair-repos-link.ant-btn { height: auto; padding: 0; }
+.repair-repositories-body { max-height: 62vh; overflow-y: auto; }
+.repair-repositories-intro { margin: 0 0 16px; color: var(--ft-sys-text-secondary); }
+.repair-repositories-primary,
+.repair-repositories-item {
+  margin-bottom: 14px;
+  border: 1px solid var(--ft-sys-border-default);
+  border-radius: 8px;
+}
+.repair-repositories-primary,
+.repair-repositories-item header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--ft-sys-surface-subtle);
+}
+.repair-repositories-primary .ant-tag { margin-inline-end: 0; }
+.repair-repositories-primary svg,
+.repair-repositories-item header svg,
+.repair-repositories-primary .git-icon,
+.repair-repositories-item header .git-icon { flex-shrink: 0; color: var(--ft-sys-text-secondary); }
+.repair-repositories-primary .git-icon,
+.repair-repositories-item header .git-icon { width: 18px; height: 18px; }
+.repair-repositories-primary code,
+.repair-repositories-item header code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ft-sys-text-secondary);
+  font-size: 12px;
+}
+.repair-repositories-primary span:last-child { overflow-wrap: anywhere; }
+.repair-repositories-item header { border-radius: 8px 8px 0 0; border-bottom: 1px solid var(--ft-sys-border-default); }
+.repair-repositories-item header .ant-btn { color: var(--ft-sys-status-error-text); }
+.repair-repositories-item header .ant-btn svg { color: currentColor; }
+.repair-repositories-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 14px; }
+.repair-repositories-fields .ant-form-item { margin-bottom: 0; min-width: 0; }
+@media (max-width: 540px) {
+  .repair-repositories-fields { grid-template-columns: 1fr; }
+}

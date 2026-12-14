@@ -18,10 +18,10 @@ from ..config import get_settings
 REPAIR_BRANCH_PREFIX = 'agentfix/'
 
 
-async def run_process(args, cwd, timeout=60, input=None):
+async def run_process(args, cwd, timeout=60, input=None, *, env=None):
     """停止/超时同时终止子进程组，避免后台安装或构建继续执行。"""
     process = await asyncio.create_subprocess_exec(
-        *args, cwd=str(cwd), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+        *args, cwd=str(cwd), env=env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
         stdin=asyncio.subprocess.PIPE if input is not None else asyncio.subprocess.DEVNULL, start_new_session=True,
     )
     try:
@@ -203,7 +203,7 @@ async def changed_files(worktree):
     return sorted({name for name in (tracked + '\0' + new).split('\0') if name})
 
 
-async def verify_worktree(worktree, command, repro_command=None):
+async def verify_worktree(worktree, command, repro_command=None, *, sandbox_commands=False):
     """先跑项目验证命令；通过后再跑复现测试命令（修复前失败、修复后必须通过）。"""
     if not command or not command.strip():
         raise ValueError('代码修改已保留，但未配置验证命令；请在项目管理填写后重新执行')
@@ -211,7 +211,16 @@ async def verify_worktree(worktree, command, repro_command=None):
 
     async def check(kind, label, args, shown, timeout=60):
         started = time.monotonic()
-        code, output = await run_process(args, worktree, timeout)
+        if sandbox_commands and kind != 'diff':
+            from .agent_tools import command_env, run_in_worktree, sandbox_available
+            from .repair_agent import protected_dirs
+            if sandbox_available():
+                code, output = await run_in_worktree(worktree, shown, timeout, deny_read=protected_dirs())
+            else:
+                code, output = await run_process(['codex', 'sandbox', '-c', 'sandbox_mode="workspace-write"',
+                                                  '--', *args], worktree, timeout, env=command_env())
+        else:
+            code, output = await run_process(args, worktree, timeout)
         checks.append({'id': kind, 'kind': kind, 'label': label, 'command': shown,
                        'passed': code == 0, 'exit_code': code, 'output': output[-20000:],
                        'completed_at': datetime.now(timezone.utc).isoformat(),
@@ -232,14 +241,14 @@ async def verify_worktree(worktree, command, repro_command=None):
     return result
 
 
-async def verify_and_commit_repair(worktree, command, bug_id, repair_branch, base_commit, *, bug_title='', repro_command=None):
+async def verify_and_commit_repair(worktree, command, bug_id, repair_branch, base_commit, *, bug_title='', repro_command=None, previous_commit=None, sandbox_commands=False):
     """系统提交与验证完全相同的树，模型不能提交或变更交付对象。"""
     if not repair_branch or not base_commit:
         raise ValueError('修复分支或基础提交记录缺失，请重新执行')
     if await git(worktree, 'branch', '--show-current') != repair_branch:
         raise ValueError('修复工作树分支已变化，请重新执行')
     head = await git(worktree, 'rev-parse', 'HEAD')
-    if head != base_commit:
+    if head != (previous_commit or base_commit):
         raise ValueError('修复工作树基础提交已变化，请重新执行')
 
     async def stage_tree():
@@ -250,10 +259,15 @@ async def verify_and_commit_repair(worktree, command, bug_id, repair_branch, bas
         for name in names:
             files.path(name)
         await git(worktree, '--literal-pathspecs', 'add', '-A', '--', *names)
-        return names, await git(worktree, 'write-tree')
+        tree = await git(worktree, 'write-tree')
+        if previous_commit:
+            names = (await git(worktree, 'diff', '--name-only', '-z', base_commit, tree)).strip('\0').split('\0')
+            if not any(names):
+                raise ValueError('累计修改为空，无法交付')
+        return names, tree
 
     names, tree = await stage_tree()
-    result = await verify_worktree(worktree, command, repro_command)
+    result = await verify_worktree(worktree, command, repro_command, sandbox_commands=sandbox_commands)
     if not result['passed']:
         return {'test_results': result}
     current_names, current_tree = await stage_tree()
@@ -262,7 +276,7 @@ async def verify_and_commit_repair(worktree, command, bug_id, repair_branch, bas
     # commit-tree 固定已验证的树，不运行可能修改内容的提交钩子，也不依赖用户全局身份。
     title = ' '.join(bug_title.split())[:120] or f'repair bug {bug_id}'
     commit = await git(worktree, '-c', 'user.name=Bug Repair Agent', '-c', 'user.email=bug-agent@localhost',
-                       'commit-tree', tree, '-p', head, '-m', f'fix: {title}\n\nBug: {bug_id}')
+                       'commit-tree', tree, '-p', base_commit, '-m', f'fix: {title}\n\nBug: {bug_id}')
     await git(worktree, 'update-ref', f'refs/heads/{repair_branch}', commit, head)
     if await git(worktree, 'status', '--porcelain'):
         raise ValueError('生成提交后工作树发生变化，已保留提交但不能进入验收')

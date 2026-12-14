@@ -56,7 +56,8 @@ function Workspace({ agentId }: { agentId: string }) {
       <div className="repair-workspace-title">
         <h1>{agent?.current_bug?.title || '修复工作台'}</h1>
         <div className="repair-workspace-meta">
-          <span>{agent?.name || '正在加载任务'}</span>
+          <span>{agent?.engine === 'codex' ? '本地 Codex' : agent?.name || '正在加载任务'}</span>
+          {agent?.engine === 'codex' && agent.repair_branch && <span>{agent.repair_branch}</span>}
           {agent && <Tag className={`repair-workspace-status${agent.status === 'busy' ? ' is-active' : ''}`}><span aria-hidden="true" />{getStatusLabel(agent.current_stage || agent.status)}</Tag>}
         </div>
       </div>

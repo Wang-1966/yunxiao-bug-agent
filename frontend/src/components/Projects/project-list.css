@@ -1,0 +1,401 @@
+/* 项目与仓库页：统一对齐方田 Design Tokens 控制卡与精致表格规范 */
+
+.project-list-page {
+  --project-content-top: 28px;
+  --project-sticky-gap: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.project-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin-top: calc(-1 * var(--project-sticky-gap));
+  padding-top: var(--project-sticky-gap);
+  margin-inline: -8px;
+  padding-inline: 8px;
+  padding-bottom: 10px;
+  margin-bottom: -10px;
+  background: linear-gradient(
+    to bottom,
+    var(--bg-page) calc(100% - 10px),
+    color-mix(in srgb, var(--bg-page) 86%, transparent) calc(100% - 4px),
+    transparent
+  );
+}
+
+.project-list-page:first-child > .project-sticky-header {
+  top: calc(var(--project-sticky-gap) - var(--project-content-top));
+  margin-top: calc(-1 * var(--project-content-top));
+  padding-top: var(--project-content-top);
+}
+
+.project-control-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--ft-comp-card-bg);
+  border: 1px solid var(--ft-comp-card-border);
+  border-radius: var(--ft-radius-card);
+  box-shadow: var(--ft-shadow-sm);
+}
+
+.project-toolbar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.project-quick-tabs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--ft-radius-tab);
+  border: 1px solid var(--ft-sys-border-subtle);
+  background: var(--ft-sys-surface-muted);
+}
+
+.project-quick-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--ft-radius-md);
+  background: transparent;
+  color: var(--ft-sys-text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+}
+
+.project-quick-tab:hover {
+  color: var(--ft-sys-text-primary);
+  background: var(--ft-sys-surface-hover);
+}
+
+.project-quick-tab:focus-visible {
+  outline: 2px solid var(--ft-comp-field-border-focus);
+  outline-offset: 1px;
+}
+
+.project-quick-tab.is-active {
+  background: var(--ft-sys-surface-raised);
+  border-color: var(--ft-sys-border-default);
+  color: var(--ft-sys-text-primary);
+  font-weight: 600;
+  box-shadow: var(--ft-shadow-sm);
+}
+
+.project-quick-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.project-quick-dot.is-bound {
+  background: var(--ft-sys-status-success);
+}
+
+.project-quick-dot.is-unbound {
+  background: var(--ft-sys-text-tertiary);
+}
+
+.project-quick-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--ft-sys-surface-sunken);
+  color: var(--ft-sys-text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-quick-tab.is-active .project-quick-count {
+  background: var(--ft-brand-soft);
+  color: var(--ft-sys-accent-strong);
+}
+
+.project-toolbar-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.project-search-input.ant-input-affix-wrapper {
+  width: min(320px, 100%);
+  border-radius: var(--ft-radius-md);
+}
+
+.project-search-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--ft-sys-text-tertiary);
+}
+
+.project-toolbar-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ft-sys-text-secondary);
+  font-size: 12px;
+}
+
+.project-toolbar-note > svg {
+  flex: none;
+  color: var(--ft-sys-text-tertiary);
+}
+
+.project-toolbar-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  color: var(--ft-sys-text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-list-page .data-section {
+  margin-bottom: 0;
+}
+
+.project-list-page .ant-table-wrapper {
+  border: 1px solid var(--ft-comp-card-border);
+  border-radius: var(--ft-radius-card);
+  box-shadow: var(--ft-shadow-sm);
+}
+
+/* 表格单元格精致排布 */
+.project-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.project-icon-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-sys-surface-sunken);
+  color: var(--ft-sys-text-secondary);
+}
+
+.project-icon-badge.is-bound {
+  background: var(--ft-brand-soft);
+  color: var(--ft-sys-accent-strong);
+}
+
+.project-name-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.project-name-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ft-sys-text-primary);
+}
+
+.project-table-id {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ft-sys-text-tertiary);
+  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  margin-top: 1px;
+}
+
+.project-bug-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--ft-sys-surface-sunken);
+  color: var(--ft-sys-text-tertiary);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-bug-pill.has-bugs {
+  background: var(--ft-brand-soft);
+  color: var(--ft-sys-accent-strong);
+  font-weight: 600;
+}
+
+.project-repo-cell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.project-repo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 3px 9px;
+  border-radius: var(--ft-radius-sm);
+  background: var(--ft-sys-surface-subtle);
+  border: 1px solid var(--ft-sys-border-subtle);
+}
+
+.project-repo-chip > svg {
+  flex: none;
+  color: var(--ft-sys-accent-strong);
+}
+
+.project-repo-name {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ft-sys-text-primary);
+}
+
+.project-repo-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--ft-sys-text-secondary);
+}
+
+.project-extra-repos-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--ft-brand-soft-border);
+  border-radius: 999px;
+  background: var(--ft-brand-soft);
+  color: var(--ft-sys-accent-strong);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.project-extra-repos-btn:hover {
+  background: var(--ft-brand-soft-border);
+}
+
+.project-unbound-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--ft-radius-sm);
+  background: var(--ft-sys-surface-sunken);
+  color: var(--ft-sys-text-tertiary);
+  font-size: 12px;
+}
+
+.project-unbound-pill::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ft-sys-text-tertiary);
+}
+
+.project-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.project-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 36px 16px;
+  color: var(--ft-sys-text-secondary);
+}
+
+.project-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--ft-radius-input);
+  background: var(--ft-sys-surface-sunken);
+  color: var(--ft-sys-text-tertiary);
+}
+
+.project-empty-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ft-sys-text-primary);
+}
+
+.project-empty-desc {
+  font-size: 12.5px;
+  color: var(--ft-sys-text-secondary);
+}
+
+.project-modal-hint {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-sys-surface-subtle);
+  border: 1px solid var(--ft-sys-border-subtle);
+  color: var(--ft-sys-text-secondary);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1100px) {
+  .project-list-page {
+    --project-content-top: 24px;
+    --project-sticky-gap: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .project-list-page {
+    --project-content-top: 20px;
+    --project-sticky-gap: 10px;
+  }
+}

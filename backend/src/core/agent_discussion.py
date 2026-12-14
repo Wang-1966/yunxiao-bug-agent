@@ -92,9 +92,13 @@ async def resume_pending(agent_id, runner=None):
                 logger.warning('待处理消息暂时无法启动：{}；{}', agent_id, exc)
 
 
-async def dispatch_pending(agent_id, runner, *, status, pending):
+async def dispatch_pending(agent_id, runner, *, status, pending, user_initiated=False):
     """调用方持有控制和会话锁；即时消息与结束后的待处理消息使用同一规则。"""
-    if not pending or status in ('busy', 'paused') or agent_id in runner.running_agents:
+    if not pending or status == 'busy' or agent_id in runner.running_agents:
+        return None
+    if await runner.queue_codex_turn(agent_id, retry=user_initiated):
+        return None
+    if status == 'paused':
         return None
     resume_ids = [item['id'] for item in pending if conversation.is_resume_request(item['text'])]
     if status == 'error' and resume_ids:

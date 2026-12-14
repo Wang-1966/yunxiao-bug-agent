@@ -36,6 +36,7 @@ class StageConfig(BaseModel):
 
 class LLMConfig(BaseModel):
     """LLM 总配置"""
+    engine: Literal["pi", "codex"] = "pi"
     providers: list[LLMProvider] = Field(..., description="提供商列表")
     default_provider: str = Field(..., description="默认提供商 ID")
     default_model: str = Field(..., description="默认模型")
@@ -49,6 +50,7 @@ class LLMConfig(BaseModel):
 
 class LLMConfigUpdate(BaseModel):
     """LLM 配置更新请求"""
+    engine: Optional[Literal["pi", "codex"]] = None
     providers: Optional[list[LLMProvider]] = None
     default_provider: Optional[str] = None
     default_model: Optional[str] = None

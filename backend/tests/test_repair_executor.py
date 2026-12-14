@@ -130,7 +130,7 @@ async def test_cancel_terminates_subprocess(repository, tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_graph_stops_before_analysis_when_repository_is_missing():
+async def test_graph_stops_before_analysis_when_repository_is_missing(initialized_bug_db):
     from unittest.mock import AsyncMock, patch
     from src.agent.graph import create_bug_fix_graph, compile_graph
 

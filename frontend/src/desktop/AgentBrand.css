@@ -1,0 +1,55 @@
+.agent-brand {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  white-space: nowrap;
+  gap: 7px;
+}
+
+.agent-brand-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: center / contain no-repeat;
+}
+
+/* Sampled from the 1024px light and dark artwork bundled with the OpenAI app. */
+.agent-brand-icon--codex {
+  background-image: url('./assets/agent-brands/codex-light.png');
+}
+
+/* Sampled from the official macOS Antigravity.app icon artwork with matching light/dark squircle tile. */
+.agent-brand-icon--antigravity {
+  background-image: url('./assets/agent-brands/antigravity-light.png');
+}
+
+/* Pi coding agent's brand mark framed in the matching light/dark squircle tile. */
+.agent-brand-icon--pi {
+  background-image: url('./assets/agent-brands/pi-light.png');
+}
+
+:root[data-theme='dark'] .agent-brand-icon--codex {
+  background-image: url('./assets/agent-brands/codex-dark.png');
+}
+
+:root[data-theme='dark'] .agent-brand-icon--antigravity {
+  background-image: url('./assets/agent-brands/antigravity-dark.png');
+}
+
+:root[data-theme='dark'] .agent-brand-icon--pi {
+  background-image: url('./assets/agent-brands/pi-dark.png');
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system'] .agent-brand-icon--codex {
+    background-image: url('./assets/agent-brands/codex-dark.png');
+  }
+
+  :root[data-theme='system'] .agent-brand-icon--antigravity {
+    background-image: url('./assets/agent-brands/antigravity-dark.png');
+  }
+
+  :root[data-theme='system'] .agent-brand-icon--pi {
+    background-image: url('./assets/agent-brands/pi-dark.png');
+  }
+}

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Skeleton, Space, message } from 'antd';
+import { Alert, Button, Skeleton, Space, Select, message } from 'antd';
 import { CirclePlay, RotateCw } from 'lucide-react';
 import axios from 'axios';
-import type { Bug, BugSupplement, RichInputValue } from '../../types';
+import type { AgentEngine, Bug, BugSupplement, RichInputValue } from '../../types';
 import { bugService } from '../../services/bugService';
 import RichInput from '../Shared/RichInput';
 import { editorContent, serializeEditor } from '../../utils/richInput';
@@ -23,6 +23,7 @@ interface Props {
 }
 
 export default function BugSupplementEditor({ bug, onStarted, onDirtyChange }: Props) {
+  const [engine, setEngine] = useState<AgentEngine>();
   const [saved, setSaved] = useState<BugSupplement | null>(null);
   const [draft, setDraft] = useState<RichInputValue>({ text: '', images: [] });
   const [error, setError] = useState('');
@@ -65,7 +66,7 @@ export default function BugSupplementEditor({ bug, onStarted, onDirtyChange }: P
       setSaved(result);
       setDraft(inputValue(result));
       if (start) {
-        await bugService.submitTask({ bug_id: bug.bug_id, priority: 5, supplement_revision: result.revision });
+        await bugService.submitTask({ bug_id: bug.bug_id, priority: 5, supplement_revision: result.revision, engine });
         message.success('补充信息已保存，任务已加入修复队列');
         onStarted();
       } else message.success('补充信息已保存');
@@ -85,7 +86,9 @@ export default function BugSupplementEditor({ bug, onStarted, onDirtyChange }: P
         placeholder="描述复现步骤、实际表现、预期结果；截图直接粘贴在这里…" />
       {!canStart && <p className="description-empty">当前状态不能启动新修复。保存的新资料会在下一轮启动时使用。</p>}
       <Space wrap>
-        <Button disabled={(!dirty && !saved.image_warning) || saving || reading} onClick={() => void save(false)}>保存补充信息</Button>
+        {canStart && <Select<AgentEngine> aria-label="本次任务执行器" placeholder="使用默认执行器" allowClear value={engine}
+            onChange={setEngine} options={[{ value: 'codex', label: '本地 Codex' }, { value: 'pi', label: 'Pi · API 模型' }]} />}
+          <Button disabled={(!dirty && !saved.image_warning) || saving || reading} onClick={() => void save(false)}>保存补充信息</Button>
         <Button type="primary" icon={<CirclePlay />} disabled={!canStart || saving || reading} loading={saving} onClick={() => void save(true)}>保存并开始修复</Button>
         <span className="description-empty">{reading ? '正在读取图片…' : dirty ? '有未保存的修改' : '已保存'}</span>
       </Space>

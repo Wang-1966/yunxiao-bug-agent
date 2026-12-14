@@ -1,0 +1,411 @@
+/* Bug 详情抽屉与详情页骨架屏：严格使用方田 Design Tokens，与真实详情卡片保持 1:1 空间对齐 */
+
+.bug-detail-skeleton {
+  display: flex;
+  flex-direction: column;
+}
+
+.bug-skeleton-bone {
+  display: block;
+  border-radius: var(--ft-radius-sm);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ft-sys-text-tertiary) 12%, var(--ft-sys-surface-sunken)) 25%,
+    color-mix(in srgb, var(--ft-sys-text-tertiary) 22%, var(--ft-sys-surface-sunken)) 50%,
+    color-mix(in srgb, var(--ft-sys-text-tertiary) 12%, var(--ft-sys-surface-sunken)) 75%
+  );
+  background-size: 200% 100%;
+  animation: bug-skeleton-wave 1.5s ease-in-out infinite;
+}
+
+@keyframes bug-skeleton-wave {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* 顶部摘要卡片骨架 */
+.bug-skeleton-summary .bug-summary-heading {
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.bug-skeleton-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: min(240px, 100%);
+}
+
+.bug-skeleton-title-main {
+  width: min(76%, 480px);
+  height: 22px;
+  border-radius: var(--ft-radius-sm);
+}
+
+.bug-skeleton-title-sub {
+  width: min(42%, 240px);
+  height: 16px;
+  border-radius: var(--ft-radius-xs);
+}
+
+.bug-skeleton-source-btn {
+  flex: none;
+  width: 98px;
+  height: 32px;
+  border-radius: var(--ft-radius-md);
+}
+
+.bug-skeleton-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+
+.bug-skeleton-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bug-skeleton-meta-label {
+  flex: none;
+  width: 54px;
+  height: 14px;
+  border-radius: var(--ft-radius-xs);
+}
+
+.bug-skeleton-meta-value {
+  height: 16px;
+  border-radius: var(--ft-radius-xs);
+}
+
+.bug-skeleton-meta-value.is-id {
+  width: 124px;
+}
+
+.bug-skeleton-meta-value.is-project {
+  width: 96px;
+}
+
+.bug-skeleton-meta-value.is-status {
+  width: 82px;
+  height: 24px;
+  border-radius: var(--ft-radius-xs);
+}
+
+.bug-skeleton-meta-value.is-priority {
+  width: 52px;
+  height: 22px;
+  border-radius: var(--ft-radius-sm);
+}
+
+/* 正文描述卡片骨架 */
+.bug-skeleton-section-heading {
+  width: 84px;
+  height: 20px;
+  margin-bottom: 14px;
+  border-radius: var(--ft-radius-sm);
+}
+
+.bug-skeleton-description {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bug-skeleton-line {
+  height: 14px;
+  border-radius: var(--ft-radius-xs);
+}
+
+.bug-skeleton-line.w-94 {
+  width: 94%;
+}
+
+.bug-skeleton-line.w-88 {
+  width: 88%;
+}
+
+.bug-skeleton-line.w-78 {
+  width: 78%;
+}
+
+.bug-skeleton-line.w-64 {
+  width: 64%;
+}
+
+.bug-skeleton-line.w-48 {
+  width: 48%;
+}
+
+.bug-skeleton-media-box {
+  width: min(440px, 100%);
+  height: 168px;
+  margin: 6px 0;
+  border-radius: var(--ft-radius-md);
+  border: 1px solid var(--ft-sys-border-subtle);
+}
+
+/* 补充说明区域骨架 */
+.bug-skeleton-input-box {
+  width: 100%;
+  height: 84px;
+  border-radius: var(--ft-radius-input);
+  border: 1px solid var(--ft-sys-border-subtle);
+}
+
+.bug-skeleton-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.bug-skeleton-btn {
+  width: 88px;
+  height: 32px;
+  border-radius: var(--ft-radius-md);
+}
+
+.bug-skeleton-btn.is-primary {
+  width: 96px;
+}
+
+@media (max-width: 991px) {
+  .bug-skeleton-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575px) {
+  .bug-skeleton-meta-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bug-skeleton-title-main {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bug-skeleton-bone {
+    animation: none;
+    background: color-mix(in srgb, var(--ft-sys-text-tertiary) 15%, var(--ft-sys-surface-sunken));
+  }
+}
+
+@media (forced-colors: active) {
+  .bug-skeleton-bone {
+    border: 1px solid ButtonBorder;
+  }
+}
+
+/* Bug 详情摘要、正文、补充说明与附件统一卡片语言 */
+.bug-detail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bug-detail-stack .bug-summary {
+  margin-bottom: 0;
+  padding: 18px 22px;
+  border: 1px solid var(--ft-comp-card-border);
+  border-radius: var(--ft-radius-card);
+  box-shadow: var(--ft-shadow-sm);
+}
+
+.bug-detail-stack .bug-summary-heading {
+  margin-bottom: 14px;
+}
+
+.bug-detail-stack .bug-summary-heading h2 {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.bug-meta-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ft-sys-border-subtle);
+}
+
+.bug-meta-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ft-sys-text-secondary);
+}
+
+.bug-meta-label {
+  color: var(--ft-sys-text-tertiary);
+}
+
+.bug-meta-id {
+  padding: 1px 7px;
+  border-radius: var(--ft-radius-xs);
+  background: var(--ft-sys-surface-sunken);
+  color: var(--ft-sys-text-secondary);
+  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 11.5px;
+}
+
+.bug-meta-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  color: var(--ft-sys-text-primary);
+}
+
+.bug-meta-project > svg {
+  width: 13.5px;
+  height: 13.5px;
+  color: var(--ft-sys-accent-strong);
+}
+
+.bug-detail-priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.bug-detail-priority > svg {
+  width: 12px;
+  height: 12px;
+}
+
+.bug-detail-priority.is-critical {
+  background: var(--ft-sys-status-error-soft);
+  border: 1px solid var(--ft-sys-status-error-border);
+  color: var(--ft-sys-status-error-text);
+}
+
+.bug-detail-priority.is-important {
+  background: var(--ft-sys-status-warning-soft);
+  border: 1px solid var(--ft-sys-status-warning-border);
+  color: var(--ft-sys-status-warning-text);
+}
+
+.bug-detail-priority.is-normal {
+  background: var(--ft-sys-surface-sunken);
+  border: 1px solid var(--ft-sys-border-subtle);
+  color: var(--ft-sys-text-secondary);
+  font-weight: 500;
+}
+
+.bug-section-card {
+  padding: 18px 22px;
+  background: var(--ft-comp-card-bg);
+  border: 1px solid var(--ft-comp-card-border);
+  border-radius: var(--ft-radius-card);
+  box-shadow: var(--ft-shadow-sm);
+}
+
+.bug-section-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+}
+
+.bug-section-card-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bug-section-card-sub {
+  font-size: 12px;
+  color: var(--ft-sys-text-tertiary);
+}
+
+.bug-section-card .rich-description {
+  padding: 16px 18px;
+  background: var(--ft-sys-surface-subtle);
+  border: 1px solid var(--ft-sys-border-subtle);
+  border-radius: var(--ft-radius-lg);
+  box-shadow: none;
+}
+
+.bug-section-card .ant-alert {
+  margin-bottom: 12px;
+}
+
+.bug-empty-description {
+  padding: 18px;
+  border-radius: var(--ft-radius-lg);
+  background: var(--ft-sys-surface-subtle);
+  border: 1px dashed var(--ft-sys-border-default);
+  color: var(--ft-sys-text-tertiary);
+  font-size: 13px;
+  text-align: center;
+}
+
+.bug-attachment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bug-attachment-card {
+  padding: 12px 14px;
+  border-radius: var(--ft-radius-lg);
+  background: var(--ft-sys-surface-subtle);
+  border: 1px solid var(--ft-sys-border-subtle);
+}
+
+.bug-attachment-card .section-heading {
+  margin-bottom: 8px;
+}
+
+.bug-attachment-card .section-heading:last-child {
+  margin-bottom: 0;
+}
+
+.bug-supplement-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bug-supplement-readonly {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-sys-surface-subtle);
+  border: 1px solid var(--ft-sys-border-subtle);
+  color: var(--ft-sys-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bug-supplement-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+}

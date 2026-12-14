@@ -19,6 +19,7 @@ class Agent(BaseModel):
 
 class AgentStatus(BaseModel):
     """Agent 状态详情"""
+    engine: Literal['pi', 'codex'] = 'pi'
     agent_id: str
     name: str
     status: str
@@ -69,6 +70,7 @@ class TaskSubmitRequest(BaseModel):
     """提交任务请求"""
     bug_id: str = Field(..., description="Bug ID")
     priority: int = Field(default=0, description="优先级，数字越大越优先")
+    engine: Optional[Literal['pi', 'codex']] = None
     supplement_revision: Optional[int] = Field(default=None, ge=0)
 
 

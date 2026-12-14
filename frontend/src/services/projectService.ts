@@ -1,6 +1,24 @@
 import api from './api';
 
+export type PreviewConfig = {
+  preview_command: string;
+  preview_port?: number | null;
+  preview_host?: 'localhost' | '127.0.0.1';
+  preview_path?: string;
+  preview_directory?: string;
+};
+
+export type RepairRepository = PreviewConfig & {
+  name: string;
+  repo_path: string;
+  branch: string;
+  test_command: string;
+};
+
 export interface Project {
+  preview_host?: 'localhost' | '127.0.0.1';
+  preview_path?: string;
+  preview_directory?: string;
   project_id: string;
   name: string;
   bug_count: number;
@@ -10,9 +28,27 @@ export interface Project {
   preview_command?: string;
   preview_env_files?: string[];
   preview_port?: number | null;
+  repair_repos?: RepairRepository[];
+}
+
+export function getRepairRepositories(project?: Project): RepairRepository[] {
+  if (!project) return [];
+  const alternatives = project.repair_repos ?? [];
+  if (!project.repo_path) return alternatives;
+  return [{
+    name: project.name,
+    repo_path: project.repo_path,
+    branch: project.branch ?? '',
+    test_command: project.test_command ?? '',
+    preview_command: project.preview_command ?? '',
+    preview_port: project.preview_port, preview_host: project.preview_host, preview_path: project.preview_path, preview_directory: project.preview_directory,
+  }, ...alternatives];
 }
 
 export interface ProjectConfig {
+  preview_host?: 'localhost' | '127.0.0.1';
+  preview_path?: string;
+  preview_directory?: string;
   name: string;
   repo_path: string;
   branch: string;

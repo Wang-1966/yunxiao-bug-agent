@@ -1,0 +1,15 @@
+.git-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  background-color: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+@media (forced-colors: active) {
+  .git-icon { forced-color-adjust: none; }
+}

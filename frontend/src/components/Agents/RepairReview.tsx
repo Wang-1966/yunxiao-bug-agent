@@ -372,7 +372,7 @@ function ReviewContent({ agentId, onClose, onConfirmed, onFeedback }: Props & { 
             </div>
           </div>
 
-          {!canConfirm && <QuestPipeline
+          {!canConfirm && agent.engine !== 'codex' && <QuestPipeline
             status={agent.status}
             stage={agent.current_stage}
             progress={agent.progress}

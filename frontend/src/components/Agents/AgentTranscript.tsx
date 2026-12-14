@@ -13,6 +13,9 @@ import api from '../../services/api';
 import { getStatusLabel } from '../../utils/statusLabels';
 import type { AgentLiveStream, AgentToolActivity, AgentTranscriptEntry, ConversationMessage, RichInputValue, Bug, AnalysisReport, RepairSummary as Summary } from '../../types';
 
+const Speaker = React.createContext('修复助手');
+const timeOfDay = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+
 const seconds = (ms?: number) => `${Math.max(1, Math.round((ms || 0) / 1000))} 秒`;
 
 const HIDDEN = /^模型请求 \d+：正在流式生成/;
@@ -21,7 +24,7 @@ const AssistantMessage: React.FC<{ children: React.ReactNode; live?: boolean }> 
   <div className="conversation-assistant-message">
     <div className="conversation-agent-mark" aria-hidden="true"><Bot /></div>
     <div className="conversation-assistant-body">
-      <div className="conversation-speaker">修复助手{live && <span>正在回复</span>}</div>
+      <div className="conversation-speaker">{React.useContext(Speaker)}{live && <span>正在回复</span>}</div>
       <div className="transcript-assistant" aria-live={live ? 'polite' : undefined}>{children}</div>
     </div>
   </div>
@@ -130,6 +133,7 @@ const ConversationContent: React.FC<{ agentId: string; active: boolean; stage?: 
   const [activity, setActivity] = useState<AgentToolActivity | null>(null);
   const [chat, setChat] = useState<ConversationMessage[]>([]);
   const [discussing, setDiscussing] = useState(false);
+  const [engine, setEngine] = useState<'pi' | 'codex'>('pi');
   const [status, setStatus] = useState('');
   const [summary, setSummary] = useState<Summary | null>(null);
   const [outcome, setOutcome] = useState<string | null>(null);
@@ -234,6 +238,7 @@ const ConversationContent: React.FC<{ agentId: string; active: boolean; stage?: 
         setChat(conversation.messages);
         setDiscussing(conversation.discussing);
         setStatus(conversation.status);
+        setEngine(conversation.engine);
         setSummary(conversation.repair_summary || null);
         setOutcome(conversation.outcome || null);
         setCanSend(conversation.can_send);
@@ -278,10 +283,11 @@ const ConversationContent: React.FC<{ agentId: string; active: boolean; stage?: 
   const timeline: { key: string; time: string; node: React.ReactNode; activity?: AgentTranscriptEntry }[] = [
     ...visible.map((entry) => ({ key: `log-${entry.id}`, time: entry.created_at, node: <Entry entry={entry} />,
       activity: entry.level === 'info' && !entry.message.startsWith('当前阶段：') && !entry.message.includes('响应解析失败') ? entry : undefined })),
-    ...chat.map((item) => ({ key: `chat-${item.id}`, time: item.created_at, node: <div className={`conversation-message is-${item.role}`}>
+    ...chat.filter((item) => engine !== 'codex' || item.agent_id === agentId).map((item) => ({ key: `chat-${item.id}`, time: item.created_at, node: <div className={`conversation-message is-${item.role}`}>
       {(item.agent_id !== agentId || (item.role === 'user' && item.status === 'queued')) && <div className="conversation-meta">
         {[item.agent_id !== agentId && '之前的修复轮次', item.role === 'user' && item.status === 'queued' && '待处理'].filter(Boolean).join(' · ')}
       </div>}
+      {engine === 'codex' && <div className="codex-message-time">{item.role === 'user' ? '你 · ' : ''}<time>{timeOfDay.format(new Date(item.created_at.replace(' ', 'T') + (/Z$|[+-]\d\d:\d\d$/.test(item.created_at) ? '' : 'Z')))}</time></div>}
       {item.role === 'assistant' ? <AssistantMessage>{item.text}</AssistantMessage> : <div className="conversation-text">{item.text}</div>}
       {!!item.images.length && <Image.PreviewGroup>{item.images.map((src, index) => <Image key={index} src={src.startsWith('/') ? `${api.defaults.baseURL}${src}` : src} alt={`补充截图 ${index + 1}`} width={160} />)}</Image.PreviewGroup>}
     </div> })),
@@ -294,7 +300,7 @@ const ConversationContent: React.FC<{ agentId: string; active: boolean; stage?: 
   }
 
   return (
-    <div className="agent-conversation">
+    <Speaker.Provider value={engine === 'codex' ? 'Codex' : '修复助手'}><div className={'agent-conversation' + (engine === 'codex' ? ' codex-conversation' : '')}>
     <div
       className="agent-transcript"
       ref={scroller}
@@ -336,7 +342,7 @@ const ConversationContent: React.FC<{ agentId: string; active: boolean; stage?: 
             <AnalysisDecisions analysis={proposal.analysis} disabled={sending || submittingPlan || reading}
               onReply={(reply) => { setDraft((value) => ({ ...value, document: undefined, text: [value.text, reply].filter(Boolean).join('\n\n') })); requestId.current = null; }} />
           </div>}
-        </> : <p>启动预览确认实际效果。验收通过直接回复“没问题”或“可以合并”，Agent 会合并并清理工作树；仍有问题就描述现象，Agent 会判断继续修复、更换方案还是重新分析根因。</p>}
+        </> : engine === 'codex' ? <p>可以在原对话中继续提出修改要求，或打开验收页面确认交付。</p> : <p>启动预览确认实际效果。验收通过直接回复“没问题”或“可以合并”，Agent 会合并并清理工作树；仍有问题就描述现象，Agent 会判断继续修复、更换方案还是重新分析根因。</p>}
         {waitingForPlan ? <>
           <p className="proposal-feedback-note">可以直接回复“方案 1 可以，开始吧”，或在下方提出修改意见，Agent 会据此开始修复或重新分析。</p>
           <Button type="primary" loading={submittingPlan} disabled={!canSubmitPlan || sending || reading || hasDraft} onClick={() => void submitPlan(false)}>
@@ -356,16 +362,16 @@ const ConversationContent: React.FC<{ agentId: string; active: boolean; stage?: 
       <div className="conversation-input-shell">
       <RichInput variant="chat" id={`conversation-${agentId}`} value={draft} onChange={(value) => { setDraft(value); requestId.current = null; }}
         onSubmit={() => void send()}
-        placeholder="补充问题、添加截图，或询问进展…" maxLength={4000} disabled={sending || submittingPlan || !canSend} onBusyChange={setReading}
+        placeholder={engine === 'codex' ? '回复 Codex，或粘贴截图…' : '补充问题、添加截图，或询问进展…'} maxLength={4000} disabled={sending || submittingPlan || !canSend} onBusyChange={setReading}
         footer={<div className="conversation-actions">
         {(active || discussing) && <Button type="text" icon={<Square />} loading={stopping} onClick={() => void stop()}>停止{discussing ? '回复' : '执行'}</Button>}
         {<Button type="primary" shape="circle" icon={<ArrowUp />} aria-label="发送消息" title="发送消息" loading={sending} disabled={!canSend || reading || (!draft.text.trim() && !draft.images.length)} onClick={() => void send()} />}
       </div>} />
       </div>
-      <div className="conversation-composer-hint"><span>{!status ? (error ? '连接恢复后即可继续对话' : '正在连接会话…') : !canSend ? '历史记录 · 请在最新会话中继续' : waitingForPlan ? '回复会被理解为确认方案或修改意见' : status === 'awaiting_confirmation' ? '回复会被理解为验收意见：通过即合并，有问题即返工' : (active || discussing) ? '可以继续补充，助手会在执行中接收' : '与修复助手继续对话'}</span><span><kbd>Enter</kbd> 发送<span className="conversation-newline-hint"> · <kbd>Shift + Enter</kbd> 换行</span></span></div>
+      <div className="conversation-composer-hint"><span>{!status ? (error ? '连接恢复后即可继续对话' : '正在连接会话…') : !canSend ? '历史记录 · 请在最新会话中继续' : engine === 'codex' ? '本地 Codex · 回复将进入同一个会话' : waitingForPlan ? '回复会被理解为确认方案或修改意见' : status === 'awaiting_confirmation' ? '回复会被理解为验收意见：通过即合并，有问题即返工' : (active || discussing) ? '可以继续补充，助手会在执行中接收' : '与修复助手继续对话'}</span><span><kbd>Enter</kbd> 发送<span className="conversation-newline-hint"> · <kbd>Shift + Enter</kbd> 换行</span></span></div>
     </div>
       <RepairReview agentId={reviewing ? agentId : null} onClose={() => setReviewing(false)} onConfirmed={() => setRefresh((value) => value + 1)} onFeedback={focusComposer} />
-    </div>
+    </div></Speaker.Provider>
   );
 };
 

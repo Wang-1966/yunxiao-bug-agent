@@ -20,6 +20,9 @@ async def settle_repair(db_path, runner, agent_id, confirmation, *, before=None)
         if before:
             before()
         result = await confirm_repair(db_path, agent_id, confirmation)
+        if result.get('resume_codex'):
+            await runner.queue_codex_turn(agent_id)
+            return result
     runtime = runner.get_agent_status(agent_id)
     if runtime:
         runtime.update(status='completed' if confirmation.confirmed else 'rejected', progress=100 if confirmation.confirmed else 90)
@@ -81,6 +84,24 @@ async def _confirm_repair(db_path, agent_id, confirmation):
                 feedback = '\n\n'.join(filter(None, [feedback, item_feedback]))[:4000]
             if not confirmation.confirmed and not feedback and not images:
                 raise ValueError('请标记未通过的条目或填写仍未修复的现象（可粘贴截图），供下一次修复使用')
+            is_codex = saved.get('input_snapshot', {}).get('engine') == 'codex'
+            if is_codex and await (await db.execute("SELECT 1 FROM conversation_messages WHERE agent_id=? AND status='queued' LIMIT 1", (agent_id,))).fetchone():
+                raise ValueError('还有待处理的 Codex 消息，请等待本轮完成后再验收')
+            if is_codex and not confirmation.confirmed:
+                if confirmation.git_commit_hash and confirmation.git_commit_hash != saved.get('git_commit_hash'):
+                    raise ValueError('验收版本已更新，请刷新后重试')
+                await db.execute("UPDATE decisions SET status='answered', user_choice=?, answered_at=CURRENT_TIMESTAMP WHERE id=?",
+                                 (json.dumps({'confirmed': False, 'feedback': feedback, 'images': images, 'acceptance': acceptance}), decision['id']))
+                await db.execute("""INSERT INTO conversation_messages (bug_id,agent_id,role,text,images,document)
+                    VALUES (?,?,'user',?,?,?)""", (bug['bug_id'], agent_id, feedback or '请根据截图继续修复',
+                    json.dumps(images), json.dumps(document) if document else None))
+                saved.update(codex_rework=True, stage='waiting_for_reply')
+                await db.execute("UPDATE agents SET status='paused' WHERE agent_id=?", (agent_id,))
+                await db.execute("UPDATE bugs SET status='fixing' WHERE bug_id=?", (bug['bug_id'],))
+                await db.execute("UPDATE task_history SET result=?, status='running', stage='waiting_for_reply' WHERE id=?",
+                                 (json.dumps(saved, ensure_ascii=False), history['id']))
+                await db.commit()
+                return {'bug_id': bug['bug_id'], 'resume_codex': True, 'message': '反馈已加入原 Codex 会话'}
             delivery = saved.get('delivery')
             if confirmation.confirmed:
                 commit = saved.get('git_commit_hash')
@@ -96,7 +117,7 @@ async def _confirm_repair(db_path, agent_id, confirmation):
                                 'repo_path': config['repo_path'], 'target_branch': config['branch'],
                                 'git_commit_hash': commit, 'base_commit': saved['base_commit'],
                                 'test_command': config.get('test_command') or ''}
-                if acceptance:
+                if acceptance or is_codex:
                     delivery['require_exact_commit'] = True
                 if delivery['repo_path'] != config['repo_path'] or delivery['target_branch'] != config['branch']:
                     raise ValueError('交付目标配置已变化，请恢复原配置后重试')

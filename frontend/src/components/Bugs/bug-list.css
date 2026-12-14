@@ -1,0 +1,802 @@
+/* Bug 列表页样式：严格使用方田 Design Tokens，与桌面端 SessionChat 保持统一视觉语言 */
+
+.bug-list-page {
+  gap: 14px;
+}
+
+/* 顶部统一控制面板（保留 .filter-toolbar 类名以兼容主题与自动化检查） */
+.bug-list-page .filter-toolbar {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 0;
+  padding: 12px 16px;
+  background: var(--ft-comp-card-bg);
+  border: 1px solid var(--ft-comp-card-border);
+  border-radius: var(--ft-radius-card);
+  box-shadow: var(--ft-shadow-sm);
+}
+
+.bug-toolbar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+/* 快捷状态分段筛选条 */
+.bug-quick-tabs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--ft-radius-tab);
+  border: 1px solid var(--ft-sys-border-subtle);
+  background: var(--ft-sys-surface-muted);
+  max-width: 100%;
+}
+
+.bug-quick-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--ft-radius-md);
+  background: transparent;
+  color: var(--ft-sys-text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.bug-quick-tab:hover {
+  color: var(--ft-sys-text-primary);
+  background: var(--ft-sys-surface-hover);
+}
+
+.bug-quick-tab:focus-visible {
+  outline: 2px solid var(--ft-comp-field-border-focus);
+  outline-offset: 1px;
+}
+
+.bug-quick-tab.is-active {
+  background: var(--ft-sys-surface-raised);
+  border-color: var(--ft-sys-border-default);
+  color: var(--ft-sys-text-primary);
+  font-weight: 600;
+  box-shadow: var(--ft-shadow-sm);
+}
+
+.bug-quick-tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--ft-sys-text-tertiary);
+}
+
+.bug-quick-tab-dot.is-running {
+  background: var(--ft-sys-status-info);
+}
+
+.bug-quick-tab-dot.is-warning {
+  background: var(--ft-sys-status-warning);
+}
+
+.bug-quick-tab-dot.is-success {
+  background: var(--ft-sys-status-success);
+}
+
+.bug-quick-tab-dot.is-error {
+  background: var(--ft-sys-status-error);
+}
+
+.bug-quick-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--ft-comp-badge-bg);
+  color: var(--ft-comp-badge-text);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.bug-quick-tab.is-active .bug-quick-tab-count {
+  background: var(--ft-brand-soft);
+  color: var(--ft-sys-accent-strong);
+}
+
+.bug-quick-tab.has-attention:not(.is-active) .bug-quick-tab-count {
+  background: var(--ft-sys-status-warning-soft);
+  color: var(--ft-sys-status-warning-text);
+}
+
+/* 顶部操作按钮区 */
+.bug-list-page .filter-toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.bug-list-page .filter-toolbar-actions .ant-btn {
+  border-radius: var(--ft-radius-md);
+  font-weight: 500;
+}
+
+.bug-sync-icon.is-spinning {
+  animation: bug-icon-spin 1s linear infinite;
+}
+
+@keyframes bug-icon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 第二行：搜索与组合筛选 */
+.bug-toolbar-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ft-sys-border-subtle);
+}
+
+.bug-list-page .bug-search-input.ant-input-affix-wrapper {
+  width: 280px;
+  max-width: 100%;
+  border-radius: var(--ft-radius-input);
+  background: var(--ft-comp-field-bg);
+  border-color: var(--ft-comp-field-border);
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+
+.bug-list-page .bug-search-input.ant-input-affix-wrapper:hover {
+  background: var(--ft-comp-field-hover-bg);
+}
+
+.bug-list-page .bug-search-input.ant-input-affix-wrapper-focused {
+  background: var(--ft-comp-field-focus-bg);
+  border-color: var(--ft-comp-field-border-focus);
+  box-shadow: 0 0 0 2px var(--ft-sys-focus-ring);
+}
+
+.bug-search-prefix {
+  color: var(--ft-sys-text-tertiary);
+  width: 14px;
+  height: 14px;
+}
+
+.bug-list-page .bug-toolbar-filters .ant-select {
+  width: 132px;
+}
+
+.bug-list-page .bug-toolbar-filters .ant-select-selector {
+  border-radius: var(--ft-radius-input);
+}
+
+.bug-filter-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--ft-sys-text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bug-filter-reset.ant-btn {
+  height: 28px;
+  padding-inline: 9px;
+  border-radius: var(--ft-radius-md);
+  color: var(--ft-sys-text-secondary);
+  font-size: 12px;
+}
+
+.bug-filter-reset.ant-btn:hover {
+  color: var(--ft-sys-text-primary);
+  background: var(--ft-sys-surface-hover);
+}
+
+/* 同步状态提示条 */
+.bug-list-page .bug-sync-result {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: var(--ft-radius-md);
+  border: 1px solid var(--ft-sys-border-subtle);
+  background: var(--ft-sys-surface-muted);
+  color: var(--ft-sys-text-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.bug-list-page .bug-sync-result > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--ft-sys-status-info-text);
+}
+
+.bug-list-page .bug-sync-result.is-done {
+  border-color: var(--ft-sys-status-success-border);
+  background: var(--ft-sys-status-success-soft);
+  color: var(--ft-sys-status-success-text);
+}
+
+.bug-list-page .bug-sync-result.is-done > svg {
+  color: var(--ft-sys-status-success-text);
+}
+
+.bug-list-page .bug-sync-result[role='alert'] {
+  border-color: var(--ft-sys-status-error-border);
+  background: var(--ft-sys-status-error-soft);
+  color: var(--ft-sys-status-error-text);
+}
+
+.bug-list-page .bug-sync-result[role='alert'] > svg {
+  color: var(--ft-sys-status-error-text);
+}
+
+/* 表格容器与现代列表视觉 */
+.bug-list-page .data-section .ant-table-wrapper {
+  border: 1px solid var(--ft-comp-card-border);
+  border-radius: var(--ft-radius-card);
+  background: var(--ft-comp-card-bg);
+  box-shadow: var(--ft-shadow-sm);
+}
+
+.bug-list-page .ant-table-thead > tr > th {
+  padding: 10px 14px;
+  background: var(--ft-sys-surface-muted);
+  border-bottom: 1px solid var(--ft-sys-border-subtle);
+  color: var(--ft-sys-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.bug-list-page .ant-table-thead > tr > th::before {
+  display: none;
+}
+
+.bug-list-page .ant-table-tbody > tr > td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--ft-sys-border-subtle);
+  vertical-align: middle;
+  transition: background-color 120ms ease-out;
+}
+
+.bug-list-page .ant-table-tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+.bug-list-page .ant-table-tbody > tr.ant-table-row:hover > td {
+  background: var(--ft-sys-surface-hover);
+}
+
+/* 待用户确认的高亮提示行 */
+.bug-list-page .ant-table-tbody > tr.bug-row-attention > td {
+  background: color-mix(in srgb, var(--ft-sys-status-warning-soft) 34%, var(--ft-comp-card-bg));
+}
+
+.bug-list-page .ant-table-tbody > tr.bug-row-attention:hover > td {
+  background: color-mix(in srgb, var(--ft-sys-status-warning-soft) 56%, var(--ft-sys-surface-hover));
+}
+
+.bug-list-page .ant-table-tbody > tr.bug-row-attention > td:first-child {
+  box-shadow: inset 3px 0 0 var(--ft-sys-status-warning);
+}
+
+/* 标题与副信息单元格 */
+.bug-title-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.bug-title-cell .bug-link {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.45;
+  color: var(--ft-sys-accent-strong);
+  transition: color 120ms ease-out;
+}
+
+.bug-title-cell .bug-link:hover {
+  color: var(--ft-brand-active);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bug-title-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ft-sys-text-tertiary);
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+.bug-id-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--ft-sys-text-tertiary);
+}
+
+.bug-meta-sep {
+  opacity: 0.45;
+}
+
+.bug-branch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 5px;
+  border-radius: var(--ft-radius-xs);
+  border: 1px solid var(--ft-sys-border-subtle);
+  background: var(--ft-sys-surface-sunken);
+  color: var(--ft-sys-text-secondary);
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 16px;
+}
+
+.bug-branch-chip > svg {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  color: var(--ft-sys-text-tertiary);
+}
+
+.bug-branch-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 精致优先级胶囊 */
+.bug-priority-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.bug-priority-pill > svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.bug-priority-pill.is-critical {
+  background: var(--ft-sys-status-error-soft);
+  border-color: var(--ft-sys-status-error-border);
+  color: var(--ft-sys-status-error-text);
+}
+
+.bug-priority-pill.is-important {
+  background: var(--ft-sys-status-warning-soft);
+  border-color: var(--ft-sys-status-warning-border);
+  color: var(--ft-sys-status-warning-text);
+}
+
+.bug-priority-pill.is-normal {
+  background: var(--ft-comp-badge-bg);
+  border-color: var(--ft-sys-border-subtle);
+  color: var(--ft-comp-badge-text);
+}
+
+/* 云效项目列 */
+.bug-project-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  color: var(--ft-sys-text-secondary);
+  font-size: 12.5px;
+  text-decoration: none;
+  transition: color 120ms ease-out;
+}
+
+.bug-project-link > svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--ft-sys-text-tertiary);
+}
+
+.bug-project-link > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bug-project-link:hover {
+  color: var(--ft-sys-text-primary);
+}
+
+.bug-muted-dash {
+  color: var(--ft-sys-text-tertiary);
+  font-size: 12.5px;
+}
+
+/* 云效状态官方按钮风格（实底圆角矩形 + 右侧下拉箭头 + 对齐 Projex 下拉菜单） */
+.bug-list-page .yunxiao-status-btn.yunxiao-status {
+  min-width: 96px;
+  height: 26px;
+  padding: 0 2px 0 10px;
+  border-radius: var(--ft-radius-xs);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: filter 120ms ease-out;
+}
+
+.bug-list-page .yunxiao-status-btn.yunxiao-status:hover {
+  filter: brightness(0.95);
+}
+
+.bug-list-page .yunxiao-status-btn .yunxiao-status-select.ant-select {
+  height: 26px;
+}
+
+.bug-list-page .yunxiao-status-btn .yunxiao-status-select .ant-select-selector {
+  height: 26px !important;
+  padding: 0 22px 0 0 !important;
+}
+
+.bug-list-page .yunxiao-status-btn .yunxiao-status-select .ant-select-selection-item {
+  line-height: 24px !important;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.bug-list-page .yunxiao-status-chevron {
+  transition: transform 140ms ease-out;
+}
+
+.bug-list-page .yunxiao-status-btn.is-open .yunxiao-status-chevron {
+  transform: rotate(180deg);
+}
+
+.yunxiao-status-dropdown.ant-select-dropdown {
+  padding: 8px;
+  border-radius: var(--ft-radius-md);
+}
+
+.yunxiao-status-dropdown .ant-select-item-option {
+  padding: 0;
+  min-height: 0;
+  border-radius: var(--ft-radius-xs);
+  background: transparent !important;
+}
+
+.yunxiao-status-dropdown .ant-select-item-option + .ant-select-item-option {
+  margin-top: 6px;
+}
+
+.yunxiao-status-dropdown .ant-select-item-option-content {
+  width: 100%;
+}
+
+.yunxiao-status-dropdown .yunxiao-status-option.yunxiao-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 112px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--ft-radius-xs);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: filter 120ms ease-out;
+}
+
+.yunxiao-status-dropdown .ant-select-item-option:hover .yunxiao-status-option.yunxiao-status {
+  filter: brightness(0.94);
+}
+
+.yunxiao-status-dropdown .ant-select-item-option-selected .yunxiao-status-option.yunxiao-status {
+  outline: 2px solid var(--ft-sys-border-strong);
+  outline-offset: 1px;
+}
+
+/* 修复状态胶囊（对齐 SessionChat 状态语言） */
+.bug-repair-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.bug-repair-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: currentColor;
+}
+
+.bug-repair-pill.is-running {
+  background: var(--ft-sys-status-info-soft);
+  border-color: var(--ft-sys-status-info-border);
+  color: var(--ft-sys-status-info-text);
+}
+
+.bug-repair-pill.is-running .bug-repair-dot {
+  animation: bug-dot-pulse 1.5s ease-in-out infinite;
+}
+
+.bug-repair-pill.is-warning {
+  background: var(--ft-sys-status-warning-soft);
+  border-color: var(--ft-sys-status-warning-border);
+  color: var(--ft-sys-status-warning-text);
+}
+
+.bug-repair-pill.is-error {
+  background: var(--ft-sys-status-error-soft);
+  border-color: var(--ft-sys-status-error-border);
+  color: var(--ft-sys-status-error-text);
+}
+
+.bug-repair-pill.is-neutral {
+  background: var(--ft-comp-badge-bg);
+  border-color: var(--ft-sys-border-subtle);
+  color: var(--ft-comp-badge-text);
+}
+
+.bug-list-page .repair-status-resolved {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--ft-sys-status-success-border);
+  line-height: 1;
+  font-weight: 550;
+}
+
+@keyframes bug-dot-pulse {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 操作列紧凑按钮组 */
+.bug-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.bug-action-btn.ant-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding-inline: 10px;
+  border-radius: var(--ft-radius-md);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.bug-action-btn.is-start.ant-btn {
+  border: 1px solid var(--ft-brand-soft-border);
+  background: var(--ft-brand-soft);
+  color: var(--ft-sys-accent-strong);
+}
+
+.bug-action-btn.is-start.ant-btn:not(:disabled):hover {
+  border-color: var(--ft-brand);
+  background: var(--ft-comp-button-soft-hover-bg);
+  color: var(--ft-sys-accent-strong);
+}
+
+.bug-action-btn.is-attention.ant-btn {
+  border: 1px solid var(--ft-sys-status-warning-border);
+  background: var(--ft-sys-status-warning-soft);
+  color: var(--ft-sys-status-warning-text);
+}
+
+.bug-action-btn.is-attention.ant-btn:not(:disabled):hover {
+  border-color: var(--ft-sys-status-warning);
+  background: color-mix(in srgb, var(--ft-sys-status-warning-soft) 80%, var(--ft-sys-surface-hover));
+  color: var(--ft-sys-status-warning-text);
+}
+
+.bug-action-btn.is-subtle.ant-btn {
+  border: 1px solid var(--ft-sys-border-default);
+  background: var(--ft-sys-surface-muted);
+  color: var(--ft-sys-text-secondary);
+}
+
+.bug-action-btn.is-subtle.ant-btn:not(:disabled):hover {
+  border-color: var(--ft-sys-border-strong);
+  background: var(--ft-sys-surface-hover);
+  color: var(--ft-sys-text-primary);
+}
+
+/* 分页栏微调 */
+.bug-list-page .ant-table-pagination.ant-pagination {
+  margin: 0;
+  padding: 10px 16px;
+  border-top: 1px solid var(--ft-sys-border-subtle);
+  background: var(--ft-sys-surface-muted);
+}
+
+/* 自定义空状态 */
+.bug-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 44px 20px;
+  text-align: center;
+}
+
+.bug-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--ft-sys-border-default);
+  background: var(--ft-sys-surface-muted);
+  color: var(--ft-sys-text-secondary);
+}
+
+.bug-empty-icon > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.bug-empty-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ft-sys-text-primary);
+}
+
+.bug-empty-desc {
+  max-width: 340px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ft-sys-text-secondary);
+}
+
+.bug-empty-action {
+  margin-top: 8px;
+}
+
+@media (max-width: 767px) {
+  .bug-list-page {
+    gap: 10px;
+  }
+
+  .bug-list-page .filter-toolbar {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .bug-toolbar-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .bug-quick-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    scrollbar-width: none;
+  }
+
+  .bug-quick-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bug-list-page .filter-toolbar-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .bug-list-page .filter-toolbar-actions > .ant-btn {
+    flex: 1;
+  }
+
+  .bug-list-page .bug-search-input.ant-input-affix-wrapper {
+    width: 100%;
+  }
+
+  .bug-list-page .bug-toolbar-filters .ant-select {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
+
+  .bug-filter-meta {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bug-sync-icon.is-spinning,
+  .bug-repair-pill.is-running .bug-repair-dot {
+    animation: none;
+    opacity: 1;
+  }
+
+  .bug-quick-tab,
+  .bug-list-page .ant-table-tbody > tr > td,
+  .bug-title-cell .bug-link,
+  .bug-project-link,
+  .bug-list-page .bug-search-input.ant-input-affix-wrapper {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .bug-quick-tab.is-active,
+  .bug-priority-pill,
+  .yunxiao-status-btn,
+  .bug-repair-pill {
+    border: 1px solid ButtonBorder;
+  }
+}

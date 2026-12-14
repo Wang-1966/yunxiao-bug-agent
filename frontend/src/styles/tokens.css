@@ -24,8 +24,16 @@
     --ft-secondary: #687383;
     --ft-inactive: #828487;
     --ft-muted: #8c8e91;
-    --ft-shell-bg: #f7f7f7;
-    --ft-topbar-bg: #f7f7f7;
+    --ft-shell-tint: 24%;
+    --ft-shell-bg: color-mix(in srgb, var(--ft-brand) var(--ft-shell-tint), var(--ft-sys-surface-subtle));
+    --ft-shell-gradient: radial-gradient(ellipse 100% 100% at top left,
+      color-mix(in srgb, var(--ft-brand) var(--ft-shell-tint), var(--ft-shell-bg)),
+      var(--ft-shell-bg) 23%,
+      var(--ft-sys-surface-subtle) 60%);
+    --ft-topbar-bg: var(--ft-shell-bg);
+    --ft-shell-text: color-mix(in srgb, var(--ft-sys-accent-strong) 46%, var(--ft-sys-text-primary));
+    --ft-shell-hover: color-mix(in srgb, var(--ft-sys-accent-strong) 10%, var(--ft-shell-bg));
+    --ft-shell-border: color-mix(in srgb, var(--ft-sys-accent-strong) 22%, var(--ft-sys-border-default));
     --ft-canvas-bg: #f2f3f5;
     --ft-selected: #e9eaeb;
     --ft-hover: #ededee;
@@ -138,6 +146,9 @@
     --ft-comp-status-warning-solid-bg: #b45309;
     --ft-comp-status-error-solid-bg: #c93037;
     --ft-comp-status-neutral-solid-bg: #4b5563;
+    --ft-comp-yunxiao-status-todo-bg: #2a9feb;
+    --ft-comp-yunxiao-status-doing-bg: #5fce9d;
+    --ft-comp-yunxiao-status-hold-bg: #ffa429;
     --ft-comp-tooltip-bg: #323436;
     --ft-comp-tooltip-text: #ffffff;
     --ft-comp-toast-bg: #323436;
@@ -210,8 +221,7 @@
     --ft-secondary: #a6b0bf;
     --ft-inactive: #7c8594;
     --ft-muted: #818a99;
-    --ft-shell-bg: #131518;
-    --ft-topbar-bg: #131518;
+    --ft-shell-tint: 16%;
     --ft-canvas-bg: #191c21;
     --ft-selected: #303744;
     --ft-hover: #282d37;
@@ -324,8 +334,7 @@
       --ft-secondary: #a6b0bf;
       --ft-inactive: #7c8594;
       --ft-muted: #818a99;
-      --ft-shell-bg: #131518;
-      --ft-topbar-bg: #131518;
+      --ft-shell-tint: 16%;
       --ft-canvas-bg: #191c21;
       --ft-selected: #303744;
       --ft-hover: #282d37;
@@ -524,6 +533,7 @@
       --ft-comp-scrollbar-thumb: rgba(48, 52, 60, 0.85);
       --ft-sys-border-default: #6b7280;
       --ft-sys-border-divider: #6b7280;
+      --ft-shell-border: var(--ft-sys-border-divider);
       --ft-sys-border-strong: #4b5563;
       --ft-comp-panel-border: #6b7280;
       --ft-comp-drawer-border: #6b7280;
@@ -650,7 +660,14 @@
       --ft-comp-status-warning-solid-bg: Highlight;
       --ft-comp-status-error-solid-bg: Highlight;
       --ft-comp-status-neutral-solid-bg: Highlight;
+      --ft-comp-yunxiao-status-todo-bg: Highlight;
+      --ft-comp-yunxiao-status-doing-bg: Highlight;
+      --ft-comp-yunxiao-status-hold-bg: Highlight;
       --ft-shell-bg: Canvas;
+      --ft-shell-gradient: none;
+      --ft-shell-text: CanvasText;
+      --ft-shell-hover: ButtonFace;
+      --ft-shell-border: ButtonBorder;
       --ft-canvas-bg: Canvas;
       --ft-selected: Highlight;
       --ft-hover: ButtonFace;

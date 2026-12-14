@@ -1,0 +1,485 @@
+/* 模型与通用配置页：统一对齐方田 Design Tokens 卡片体系 */
+
+.desktop-preferences {
+  max-width: 860px;
+  margin-inline: auto;
+}
+
+.desktop-preferences .settings-sticky-header {
+  margin-bottom: 18px;
+}
+
+.desktop-preferences .ant-tabs-nav::before,
+.desktop-preferences .ant-tabs-ink-bar {
+  display: none;
+}
+
+.desktop-preferences .ant-tabs-nav-list {
+  padding: 3px;
+  border: 1px solid var(--ft-sys-border-subtle);
+  border-radius: var(--ft-radius-tab);
+  background: var(--ft-sys-surface-muted);
+}
+
+.desktop-preferences .ant-tabs-tab {
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--ft-radius-md);
+  color: var(--ft-sys-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+}
+
+.desktop-preferences .ant-tabs-tab + .ant-tabs-tab {
+  margin-left: 2px;
+}
+
+.desktop-preferences .ant-tabs-tab:hover {
+  color: var(--ft-sys-text-primary);
+  background: var(--ft-sys-surface-hover);
+}
+
+.desktop-preferences .ant-tabs-tab-active {
+  background: var(--ft-sys-surface-raised);
+  border-color: var(--ft-sys-border-default);
+  box-shadow: var(--ft-shadow-sm);
+}
+
+.desktop-preferences .ant-tabs-tab .ant-tabs-tab-btn {
+  display: flex;
+  align-items: center;
+}
+
+.desktop-preferences .ant-tabs-tab-icon {
+  display: inline-flex;
+  margin-inline-end: 7px;
+}
+
+.desktop-preferences .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--ft-sys-text-primary);
+  text-shadow: none;
+  font-weight: 600;
+}
+
+.agent-preferences {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 通用设置卡片容器 */
+.settings-card {
+  padding: 20px 24px;
+  background: var(--ft-comp-card-bg);
+  border: 1px solid var(--ft-comp-card-border);
+  border-radius: var(--ft-radius-card);
+  box-shadow: var(--ft-shadow-sm);
+}
+
+.settings-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.settings-card-title-group {
+  min-width: 0;
+}
+
+.settings-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-card-title-row .agent-brand-name {
+  display: none;
+}
+
+.settings-card-title-row .agent-brand-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.settings-card-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-brand-soft);
+  color: var(--ft-sys-accent-strong);
+  flex: none;
+}
+
+.settings-card-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ft-sys-text-primary);
+}
+
+.settings-card-header p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ft-sys-text-secondary);
+}
+
+.settings-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 0;
+  color: var(--ft-sys-text-secondary);
+  font-size: 13px;
+}
+
+/* 智能体单选列表 */
+.agent-options {
+  display: grid;
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--ft-sys-border-default);
+  border-radius: var(--ft-radius-lg);
+  background: var(--ft-sys-surface-base);
+  overflow: hidden;
+}
+
+.agent-option-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline-end: 14px;
+  transition: background-color 120ms ease-out;
+}
+
+.agent-option-row + .agent-option-row {
+  border-top: 1px solid var(--ft-sys-border-subtle);
+}
+
+.agent-option-row:hover {
+  background: var(--ft-sys-surface-subtle);
+}
+
+.agent-option-row.is-selected {
+  background: color-mix(in srgb, var(--ft-brand) 6%, var(--ft-sys-surface-base));
+}
+
+.agent-option {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 14px 15px 18px;
+  cursor: pointer;
+}
+
+.agent-option:has(input:focus-visible) {
+  z-index: 1;
+  outline: 2px solid var(--ft-brand);
+  outline-offset: -2px;
+  border-radius: var(--ft-radius-md);
+}
+
+.agent-option:has(input:disabled) {
+  cursor: wait;
+}
+
+.agent-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.agent-option-brand-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
+.agent-option-brand-box .agent-brand-name {
+  display: none;
+}
+
+.agent-option-brand-box .agent-brand-icon {
+  width: 38px;
+  height: 38px;
+}
+
+.agent-option-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.agent-option-headline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.agent-option-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--ft-sys-text-primary);
+}
+
+.agent-protocol-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--ft-sys-surface-sunken);
+  border: 1px solid var(--ft-sys-border-subtle);
+  color: var(--ft-sys-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.agent-option-summary {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ft-sys-text-secondary);
+}
+
+.agent-detection {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.agent-detection-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ft-sys-status-warning-text);
+  font-weight: 500;
+}
+
+.agent-detection-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ft-sys-status-warning);
+}
+
+.agent-detection[data-detected="true"] .agent-detection-status {
+  color: var(--ft-sys-status-success-text);
+}
+
+.agent-detection[data-detected="true"] .agent-detection-status::before {
+  background: var(--ft-sys-status-success);
+}
+
+.agent-detection-path {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: min(360px, 52vw);
+  padding: 1px 7px;
+  border-radius: var(--ft-radius-xs);
+  background: var(--ft-sys-surface-sunken);
+  color: var(--ft-sys-text-secondary);
+  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-detection-path > svg {
+  flex: none;
+}
+
+.agent-detection-path > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agent-option-choice {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ft-sys-text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.agent-option-indicator {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--ft-sys-border-strong);
+  border-radius: 50%;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+
+.agent-option input:checked ~ .agent-option-choice {
+  color: var(--ft-sys-accent-strong);
+  font-weight: 600;
+}
+
+.agent-option input:checked ~ .agent-option-choice .agent-option-indicator {
+  border-color: transparent;
+  background: var(--ft-brand);
+  color: var(--ft-sys-text-on-accent);
+}
+
+.agent-program-btn.ant-btn {
+  flex: none;
+  color: var(--ft-sys-text-secondary);
+  font-size: 12px;
+}
+
+.agent-program-btn.ant-btn:hover {
+  color: var(--ft-sys-text-primary);
+  background: var(--ft-sys-surface-hover);
+}
+
+/* 参数表单双栏网格 */
+.settings-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.agent-model-defaults .ant-alert {
+  margin-bottom: 16px;
+}
+
+.settings-card-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+/* 云效配置卡片样式对齐 */
+.cloud-settings-card .ant-form-item:last-child {
+  margin-bottom: 0;
+}
+
+.cloud-endpoint-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--ft-sys-surface-sunken);
+  border: 1px solid var(--ft-sys-border-subtle);
+  color: var(--ft-sys-text-secondary);
+  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 11.5px;
+}
+
+.cloud-token-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cloud-token-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--ft-sys-status-success-soft);
+  border: 1px solid var(--ft-sys-status-success-border);
+  color: var(--ft-sys-status-success-text);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.cloud-auto-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 4px 0 20px;
+  padding: 14px 16px;
+  border-radius: var(--ft-radius-lg);
+  background: var(--ft-sys-surface-subtle);
+  border: 1px solid var(--ft-sys-border-subtle);
+}
+
+.cloud-auto-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cloud-auto-copy strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ft-sys-text-primary);
+}
+
+.cloud-auto-copy span {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ft-sys-text-secondary);
+}
+
+.cloud-sync-feedback {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-sys-status-info-soft);
+  border: 1px solid var(--ft-sys-status-info-border);
+  color: var(--ft-sys-status-info-text);
+  font-size: 12.5px;
+}
+
+.cloud-sync-feedback.is-error {
+  background: var(--ft-sys-status-error-soft);
+  border-color: var(--ft-sys-status-error-border);
+  color: var(--ft-sys-status-error-text);
+}
+
+@media (max-width: 767px) {
+  .desktop-preferences .settings-sticky-header {
+    margin-bottom: 14px;
+  }
+  .settings-card {
+    padding: 16px;
+  }
+  .settings-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .agent-option-row {
+    flex-wrap: wrap;
+    padding: 0 12px 12px;
+  }
+  .agent-option {
+    padding: 14px 4px 8px;
+  }
+}

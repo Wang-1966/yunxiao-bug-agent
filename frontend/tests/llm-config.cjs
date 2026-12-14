@@ -1,9 +1,9 @@
 // Run against Vite: NODE_PATH=<playwright node_modules> node tests/llm-config.cjs
 const assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1200 } });
     page.setDefaultTimeout(10000);
@@ -52,29 +52,37 @@ const { chromium } = require('playwright');
     await chooseProvider('#default_provider', 'Provider B');
     assert.equal(await defaultModel.inputValue(), 'b-default');
     await chooseModel(defaultModel, 'b-other');
-    for (const stage of ['analyze', 'propose', 'fix', 'verify']) {
-      const input = page.locator(`#stage_config_${stage}_model`);
-      await chooseProvider(`#stage_config_${stage}_provider`, 'Provider B');
-      assert.equal(await input.inputValue(), 'b-default');
-      await input.fill('B-OTH');
-      await page.locator('.ant-select-dropdown').filter({ has: page.locator(`#stage_config_${stage}_model_list`) })
-        .locator('.ant-select-item-option-content').getByText('b-other', { exact: true }).click();
-      assert.equal(await input.inputValue(), 'b-other');
-    }
-    await chooseProvider('#stage_config_analyze_provider', 'Provider C');
-    assert.equal(await page.locator('#stage_config_analyze_model').inputValue(), 'c-first');
     await defaultModel.fill('custom-model');
     await page.locator('button[type="submit"]').filter({ hasText: '保存配置' }).click();
     await page.getByText('配置保存成功', { exact: true }).waitFor();
     assert.equal(saved.default_model, 'custom-model');
     assert.equal(saved.default_provider, 'b');
-    assert.equal(saved.stage_config.analyze.model, 'c-first');
-    assert.equal(saved.stage_config.fix.temperature, 0.2);
-    assert.equal(saved.stage_config.fix.max_tokens, 8000);
+    assert.equal(saved.use_stage_config, false);
     await page.reload();
     await defaultModel.waitFor();
     assert.equal(await defaultModel.inputValue(), 'custom-model');
-    console.log('LLM config: provider/model linking, choices, search, custom values, save/reload passed');
+    await page.getByLabel('本地 Codex', { exact: true }).check();
+    const savedEngine = page.waitForResponse((response) => response.url().endsWith('/api/llm-config') && response.request().method() === 'PUT');
+    await page.getByRole('button', { name: '保存配置', exact: true }).click();
+    await savedEngine;
+    await page.getByText('配置保存成功', { exact: true }).last().waitFor();
+    assert.equal(saved.engine, 'codex');
+    const agent = 'agent-test';
+    await page.route(/\/api\/agents\/agent-test(?:\/|$)/, async (route) => {
+      const url = new URL(route.request().url());
+      const json = url.pathname.endsWith('/conversation')
+        ? { engine: 'codex', status: 'paused', can_send: true, messages: [{ id: 1, agent_id: agent, role: 'assistant', text: '已找到根因', created_at: '2026-12-04 08:00:00', images: [] }] }
+        : url.pathname.endsWith('/transcript')
+          ? { entries: url.searchParams.get('after') === '0' ? [{ id: 1, level: 'info', message: '源码操作 Codex（run_command）：git status', created_at: '2026-12-04 07:59:00' }] : [], live: null }
+          : { agent_id: agent, engine: 'codex', name: '修复助手', status: 'paused', current_stage: 'waiting_for_reply', logs: [] };
+      await route.fulfill({ json });
+    });
+    await page.goto(new URL('/agents/agent-test', page.url()).href);
+    await page.getByText('已找到根因', { exact: true }).waitFor();
+    await page.locator('.transcript-tool-group summary').click();
+    await page.getByText('源码操作 Codex（run_command）：git status', { exact: true }).waitFor();
+    await page.getByText('本地 Codex · 回复将进入同一个会话').waitFor();
+    console.log('PASS: executor selection, save/reload, Codex chat timeline and command details');
   } finally {
     await browser.close();
   }

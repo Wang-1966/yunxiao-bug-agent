@@ -89,6 +89,32 @@ async def test_failure_does_not_report_success():
 
 
 @pytest.mark.asyncio
+async def test_reopened_bug_resets_completed_repair_and_preserves_active_repair(tmp_path):
+    path = tmp_path / "reopened.sqlite"
+    async with aiosqlite.connect(path) as db:
+        await db.executescript(open("src/db/init.sql").read())
+    settings = Settings(_env_file=None, database_url=f"sqlite+aiosqlite:///{path}")
+    items = [{"id": "bug", "subject": "再次打开的缺陷", "status": {"displayName": "再次打开", "nameEn": "Reopened"}}]
+
+    async def fetch(_):
+        return items
+
+    with patch.object(YunxiaoClient, "list_my_bugs", fetch):
+        await sync_my_bugs(settings)
+        async with aiosqlite.connect(path) as db:
+            await db.execute("UPDATE bugs SET status='resolved',resolved_at=CURRENT_TIMESTAMP,assigned_agent_id='old' WHERE bug_id='bug'")
+            await db.commit()
+        assert (await sync_my_bugs(settings))["updated"] == 1
+        async with aiosqlite.connect(path) as db:
+            assert await (await db.execute("SELECT status,resolved_at,assigned_agent_id FROM bugs")).fetchone() == ("pending", None, None)
+            await db.execute("UPDATE bugs SET status='fixing',assigned_agent_id='current' WHERE bug_id='bug'")
+            await db.commit()
+        assert (await sync_my_bugs(settings))["unchanged"] == 1
+        async with aiosqlite.connect(path) as db:
+            assert await (await db.execute("SELECT status,assigned_agent_id FROM bugs")).fetchone() == ("fixing", "current")
+
+
+@pytest.mark.asyncio
 async def test_missing_tracked_bug_refresh_failure_does_not_write_partial_sync(tmp_path):
     path = tmp_path / 'db.sqlite'
     async with aiosqlite.connect(path) as db:

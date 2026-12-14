@@ -91,6 +91,7 @@ class MultiAgentOrchestrator:
         self._schedule_task = None
         self._sequence = count()
         self._agent_control_lock = asyncio.Lock()
+        self.pending_input_checks = set()
 
     async def start(self):
         """启动协调器"""
@@ -107,15 +108,20 @@ class MultiAgentOrchestrator:
             await db.execute("UPDATE decisions SET status='pending' WHERE stage='verify' AND status='delivering'")
             await db.execute("UPDATE decisions SET status='timeout', answered_at=CURRENT_TIMESTAMP WHERE stage='question' AND status='pending'")
             await rename_stiff_agent_names(db)
-            cursor = await db.execute("SELECT agent_id, current_bug_id FROM agents WHERE status IN ('busy', 'paused')")
+            cursor = await db.execute("SELECT agent_id, current_bug_id FROM agents a WHERE status IN ('busy', 'paused') AND NOT (status='paused' AND EXISTS (SELECT 1 FROM task_history h WHERE h.agent_id=a.agent_id AND h.stage='waiting_for_reply'))")
             for agent_id, bug_id in await cursor.fetchall():
                 await db.execute("UPDATE agents SET status='error', updated_at=CURRENT_TIMESTAMP WHERE agent_id=?", (agent_id,))
                 await db.execute("UPDATE bugs SET status='failed', updated_at=CURRENT_TIMESTAMP WHERE assigned_agent_id=? AND status IN ('analyzing', 'fixing', 'testing')", (agent_id,))
                 await db.execute("UPDATE task_history SET stage='failed', status='failed', error='服务中断，请重新执行', end_time=CURRENT_TIMESTAMP WHERE agent_id=? AND status='running'", (agent_id,))
                 await db.execute("INSERT INTO agent_logs (agent_id, bug_id, log_level, message) VALUES (?, ?, 'error', '服务中断，任务已停止；已有修改保留，可重新执行')", (agent_id, bug_id))
+            pending_codex = await (await db.execute("""SELECT a.agent_id FROM agents a
+                WHERE a.status='paused' AND EXISTS (SELECT 1 FROM task_history h WHERE h.agent_id=a.agent_id AND h.stage='waiting_for_reply')
+                AND EXISTS (SELECT 1 FROM conversation_messages m WHERE m.agent_id=a.agent_id AND m.status='queued')""")).fetchall()
             await db.commit()
 
         self._running = True
+        for (agent_id,) in pending_codex:
+            await self.queue_codex_turn(agent_id)
         logger.info(f"Orchestrator started with max {self.max_concurrent} concurrent agents")
 
         # 启动调度循环
@@ -149,7 +155,7 @@ class MultiAgentOrchestrator:
             await self._save_status(f"agent-{queued.task_id}", queued, "error", "failed", "服务停止，排队任务已取消")
         logger.info("Orchestrator stopped")
 
-    async def submit_task(self, bug_id: str, priority: int = 0, *, supplement_revision: Optional[int] = None) -> str:
+    async def submit_task(self, bug_id: str, priority: int = 0, *, supplement_revision: Optional[int] = None, engine=None) -> str:
         """
         提交修复任务
 
@@ -187,7 +193,8 @@ class MultiAgentOrchestrator:
             supplement = await read_supplement(db, bug_id)
             if supplement_revision is not None and supplement['revision'] != supplement_revision:
                 raise ValueError('补充信息已更新，请重新加载后再开始修复')
-            task.input_snapshot = {'supplement': supplement}
+            from ..llm.factory import LLMFactory
+            task.input_snapshot = {'supplement': supplement, 'engine': engine or LLMFactory.get_engine()}
             taken = {row[0] for row in await (await db.execute("SELECT name FROM agents")).fetchall()}
             await db.execute(
                 "INSERT INTO agents (agent_id, name, status, current_bug_id) VALUES (?, ?, 'busy', ?)",
@@ -251,7 +258,10 @@ class MultiAgentOrchestrator:
 
         logger.info(f"Starting agent {agent_id} for bug {task.bug_id}")
 
-        if task.resume_state is not None:
+        if task.input_snapshot.get('engine') == 'codex':
+            from .codex_task import run
+            agent_task = asyncio.create_task(run(self, agent_id, task))
+        elif task.resume_state is not None:
             agent_task = asyncio.create_task(self._resume_from(agent_id, task, task.resume_state, task.start_node))
         else:
             agent_task = asyncio.create_task(self._run_agent(agent_id, task))
@@ -396,7 +406,7 @@ class MultiAgentOrchestrator:
             runtime = self.agent_states.get(agent_id, {})
             state = runtime.get('state', {})
             # 输入快照保留原始正文和图片文件引用，不持久化图片 base64 或临时签名地址。
-            result = {key: state[key] for key in ('worktree_path', 'repair_branch', 'base_commit', 'git_commit_hash', 'root_cause', 'confidence', 'need_logging', 'analysis', 'repro', 'review', 'proposals', 'selected_proposal', 'fix_summary', 'repair_summary', 'modified_files', 'test_results', 'error', 'failed_node', 'repair_feedback', 'previous_attempt') if key in state}
+            result = {key: state[key] for key in ('codex_thread', 'codex_started', 'codex_rework', 'worktree_path', 'repair_branch', 'base_commit', 'git_commit_hash', 'root_cause', 'confidence', 'need_logging', 'analysis', 'repro', 'review', 'proposals', 'selected_proposal', 'fix_summary', 'repair_summary', 'modified_files', 'test_results', 'error', 'failed_node', 'repair_feedback', 'previous_attempt') if key in state}
             result['progress'] = runtime.get('progress', 0)
             result['input_snapshot'] = state.get('input_snapshot', task.input_snapshot)
             # 文字观察和正文指纹单独保存；续跑按快照文件引用读取原图。
@@ -629,6 +639,35 @@ class MultiAgentOrchestrator:
         async with self._agent_control_lock:
             return await self._retry_agent_locked(agent_id, priority)
 
+    async def queue_codex_turn(self, agent_id, *, retry=False):
+        """Queue input on the original task. Caller holds the agent control lock."""
+        async with aiosqlite.connect(settings.database_url.replace('sqlite+aiosqlite:///', '')) as db:
+            row = await (await db.execute("""SELECT h.task_id,h.bug_id,h.result,a.status FROM task_history h
+                JOIN agents a ON a.agent_id=h.agent_id JOIN bugs b ON b.assigned_agent_id=a.agent_id
+                WHERE h.agent_id=? ORDER BY h.id DESC LIMIT 1""", (agent_id,))).fetchone()
+            if not row:
+                return False
+            task_id, bug_id, raw, status = row
+            state = json.loads(raw or '{}')
+            snapshot = state.get('input_snapshot') or {}
+            if snapshot.get('engine') != 'codex':
+                return False
+            if status == 'idle':
+                raise ValueError('该 Codex 任务已结束')
+            if status == 'busy' or agent_id in self.running_agents:
+                self.pending_input_checks.add(agent_id)
+                return True
+            if status == 'error' and not retry:
+                return True
+            await db.execute("UPDATE agents SET status='busy' WHERE agent_id=?", (agent_id,))
+            await db.execute("UPDATE bugs SET status='fixing' WHERE assigned_agent_id=?", (agent_id,))
+            await db.execute("UPDATE task_history SET status='running', stage='queued', end_time=NULL WHERE task_id=?", (task_id,))
+            await db.commit()
+        task = Task(task_id, bug_id, 5, datetime.now(), input_snapshot=snapshot)
+        self.agent_states[agent_id] = {'task': task, 'state': state, 'status': 'queued', 'progress': 40}
+        self.task_queue.put_nowait((-task.priority, next(self._sequence), task))
+        return True
+
     async def _retry_agent_locked(self, agent_id: str, priority: int = 5) -> dict:
         """调用方持有控制锁；聊天续跑与按钮重试共享校验和排队逻辑。"""
         if not self._running:
@@ -653,6 +692,10 @@ class MultiAgentOrchestrator:
         if not claimable or (bug['source_status'] or '') in ('已修复', '已关闭', '暂不修复'):
             raise ValueError('该 Bug 已由其他任务处理或不可修复，请刷新页面')
         saved = json.loads(history['result'] or '{}')
+        if saved.get('input_snapshot', {}).get('engine') == 'codex':
+            if not await self.queue_codex_turn(agent_id, retry=True):
+                raise ValueError('原 Codex 任务已不属于此 Bug')
+            return {'agent_id': agent_id, 'task_id': history['task_id'], 'mode': 'resume', 'reason': '继续原 Codex 会话'}
         previous_supplement = saved.get('input_snapshot', {}).get('supplement', {'notes': '', 'image_names': [], 'revision': 0})
         if supplement != previous_supplement:
             start_node, reason = None, '补充修复信息已更新，需要重新分析根因'
@@ -801,11 +844,13 @@ class MultiAgentOrchestrator:
             task: asyncio Task
         """
         # 从运行列表中移除
-        if agent_id in self.running_agents:
+        if self.running_agents.get(agent_id) is task:
             del self.running_agents[agent_id]
 
         logger.info(f"Agent {agent_id} removed from running list. Active: {len(self.running_agents)}")
-        if not task.cancelled() and self._running:
+        has_new_input = agent_id in self.pending_input_checks
+        self.pending_input_checks.discard(agent_id)
+        if has_new_input and not task.cancelled() and self._running:
             from .agent_discussion import resume_pending
             asyncio.create_task(resume_pending(agent_id, self))
 

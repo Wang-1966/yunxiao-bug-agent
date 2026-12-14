@@ -1,7 +1,8 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Dropdown, Progress, Space, Tag, Tooltip } from 'antd';
-import { Square, RotateCw, Trash2, ChevronDown, GitBranch, FileText, Code, Eye } from 'lucide-react';
+import { Square, RotateCw, Trash2, ChevronDown, FileText, Code, Eye } from 'lucide-react';
+import { GitIcon } from '../Shared/GitIcon';
 import type { AgentStatus, Bug } from '../../types';
 import { getStatusLabel } from '../../utils/statusLabels';
 import { AgentAvatar, resolveAgentPersona } from '../Shared/AgentAvatar';
@@ -121,12 +122,12 @@ export const AgentWorkstationCard: React.FC<AgentWorkstationCardProps> = ({
       </div>
 
       {/* 闯关式五阶段修复流水线 */}
-      <QuestPipeline
+      {agent.engine === 'codex' ? <span className="page-eyebrow">本地 Codex · 单一会话</span> : <QuestPipeline
         status={agent.status}
         stage={agent.current_stage}
         progress={agent.progress}
         compact={compact}
-      />
+      />}
 
       {/* 当前承接的 Bug 悬赏单 */}
       <div className="workstation-bug-box">
@@ -154,7 +155,7 @@ export const AgentWorkstationCard: React.FC<AgentWorkstationCardProps> = ({
               {agent.repair_branch && (
                 <Tooltip title={`工作树路径：${agent.worktree_path || '-'}`}>
                   <span className="telemetry-chip">
-                    <GitBranch /> {agent.repair_branch}
+                    <GitIcon /> {agent.repair_branch}
                   </span>
                 </Tooltip>
               )}

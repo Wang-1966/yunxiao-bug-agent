@@ -114,6 +114,8 @@ async def update_config(update: LLMConfigUpdate):
     try:
         config = load_config()
 
+        if update.engine is not None:
+            config.engine = update.engine
         if update.providers is not None:
             config.providers = merge_providers(config.providers, update.providers)
         if update.default_provider is not None:
@@ -255,3 +257,12 @@ async def estimate_cost(bug_count: int = 1):
         "estimated_cost_usd": round(estimated_cost, 2),
         "note": "This is a rough estimate based on average usage"
     }
+
+
+@router.get('/codex/status')
+async def codex_status():
+    from ..core.codex_agent import probe
+    try:
+        return await probe()
+    except (OSError, ValueError, TimeoutError) as exc:
+        return {'ready': False, 'message': str(exc) or 'Codex 连接超时'}

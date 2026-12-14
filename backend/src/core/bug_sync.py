@@ -89,15 +89,18 @@ async def _write_synced_bugs(settings):
             project_id = (item.get("space") or {}).get("id")
             source_url = f"https://devops.aliyun.com/projex/project/{quote(project_id, safe='')}/bug/{quote(bug_id, safe='')}" if project_id else None
             fields = (item["subject"], item.get("description") or "", source_priority(item), source_status, source_project, source_url, project_id)
-            cursor = await db.execute("SELECT title, description, priority, source_status, source_project, source_url, source_project_id, source FROM bugs WHERE bug_id = ?", (bug_id,))
+            cursor = await db.execute("SELECT title, description, priority, source_status, source_project, source_url, source_project_id, source, status FROM bugs WHERE bug_id = ?", (bug_id,))
             existing = await cursor.fetchone()
             if existing:
                 if existing[7] != "yunxiao":
                     raise YunxiaoError("云效 ID 与手动 Bug 冲突，本次同步已取消")
-                if tuple(existing[:7]) == fields:
+                reopened = source_status in ("再次打开", "重新打开", "Reopened", "Reopen") and existing[8] == "resolved"
+                if tuple(existing[:7]) == fields and not reopened:
                     counts["unchanged"] += 1
                 else:
                     await db.execute("UPDATE bugs SET title = ?, description = ?, priority = ?, source_status = ?, source_project = ?, source_url = ?, source_project_id = ?, updated_at = CURRENT_TIMESTAMP WHERE bug_id = ?", (*fields, bug_id))
+                    if reopened:
+                        await db.execute("UPDATE bugs SET status='pending', resolved_at=NULL, assigned_agent_id=NULL WHERE bug_id=?", (bug_id,))
                     counts["updated"] += 1
             else:
                 status = "resolved" if (item.get("status") or {}).get("nameEn") in ("Fixed", "Closed", "Won't Fix") else "pending"

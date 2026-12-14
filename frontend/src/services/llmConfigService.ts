@@ -8,6 +8,11 @@ export const llmConfigService = {
     return response.data as LLMConfig;
   },
 
+  async codexStatus() {
+    const response = await api.get('/api/llm-config/codex/status');
+    return response.data as { ready: boolean; message: string };
+  },
+
   // 更新 LLM 配置
   async update(config: Partial<LLMConfig>) {
     const response = await api.put('/api/llm-config', config);

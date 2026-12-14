@@ -9,6 +9,8 @@ export interface Bug {
   attachments?: { id: string; fileId?: string; fileName: string; suffix?: string; url?: string }[];
   priority: 'critical' | 'important' | 'normal';
   status: 'pending' | 'analyzing' | 'fixing' | 'testing' | 'awaiting_plan_confirmation' | 'awaiting_confirmation' | 'resolved' | 'failed';
+  repair_status_label?: string;
+  repair_status_reason?: string;
   source: string;
   source_url?: string;
   source_status?: string;
@@ -18,6 +20,8 @@ export interface Bug {
   repo_path?: string;
   branch?: string;
   assigned_agent_id?: string;
+  assigned?: boolean;
+  workbench_resolved?: boolean;
   created_at?: string;
   updated_at?: string;
   resolved_at?: string;
@@ -81,6 +85,7 @@ export interface RepairSummary {
 }
 
 export interface AgentStatus {
+  engine?: AgentEngine;
   agent_id: string;
   name: string;
   status: string;
@@ -158,7 +163,10 @@ export interface StageConfig {
   max_tokens: number;
 }
 
+export type AgentEngine = 'pi' | 'codex' | 'antigravity';
+
 export interface LLMConfig {
+  engine?: AgentEngine;
   providers: LLMProvider[];
   default_provider: string;
   default_model: string;
@@ -183,6 +191,7 @@ export interface WebSocketMessage {
 }
 
 export interface TaskSubmitRequest {
+  engine?: AgentEngine;
   bug_id: string;
   priority: number;
   supplement_revision?: number;

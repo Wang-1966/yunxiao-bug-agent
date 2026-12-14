@@ -11,7 +11,7 @@ const { Header, Sider, Content } = Layout;
 const SIDEBAR_STORAGE_KEY = 'yunxiao_sidebar_collapsed';
 const themeIcons = { light: Sun, dark: Moon, system: Monitor };
 
-const AppLayout: React.FC = () => {
+const AppLayout: React.FC<{children?: React.ReactNode; showConfirmation?: boolean; windowTitleBar?: boolean}> = ({children,showConfirmation=true, windowTitleBar=false}) => {
   const navigate = useNavigate();
   const location = useLocation();
   const isWorkspace = location.pathname.startsWith('/agents/');
@@ -50,16 +50,40 @@ const AppLayout: React.FC = () => {
     { key: '/projects', icon: <Folder />, label: '项目与仓库' },
     { key: '/llm-config', icon: <Settings />, label: '模型与通用配置' },
     { key: '/confirmation-settings', icon: <ShieldCheck />, label: '方案确认策略' },
-  ].map((item) => ({ ...item, 'aria-label': item.label }));
+  ].filter(item=>showConfirmation || item.key!=='/confirmation-settings').map((item) => ({ ...item, 'aria-label': item.label }));
   const activeItem = menuItems.find((item) => item.key === activePath);
 
+  const breadcrumb = (
+    <Breadcrumb
+      aria-label="页面路径"
+      className="topbar-location"
+      separator={<ChevronRight aria-hidden="true" />}
+      items={[
+        { title: <Link className="breadcrumb-home" to="/" aria-label="工作空间"><PanelsTopLeft aria-hidden="true" /><span>工作空间</span></Link> },
+        ...(isBugDetail
+          ? [
+            { title: <Link className="breadcrumb-parent" to="/bugs"><Bug aria-hidden="true" /><span>Bug 悬赏榜</span></Link> },
+            { title: <span className="breadcrumb-current" aria-current="page"><FileText aria-hidden="true" /><span>Bug 详情与补充</span></span> },
+          ]
+          : isWorkspace
+            ? [
+              { title: <Link className="breadcrumb-parent" to="/agents"><Bot aria-hidden="true" /><span>Agent 工位实况</span></Link> },
+              { title: <span className="breadcrumb-current" aria-current="page">对话</span> },
+            ]
+            : [{ title: <span className="breadcrumb-current" aria-current="page">{activeItem?.icon}<span>{activeItem?.label}</span></span> }]),
+      ]}
+    />
+  );
+
   return (
+    <>
+      {windowTitleBar && <header className="window-caption">{breadcrumb}</header>}
     <Layout className={`app-shell theme-${themeMode}${collapsed ? ' sidebar-is-collapsed' : ''}${isWorkspace ? ' workspace-shell' : ''}`}>
       <a className="skip-link" href="#main-content">跳转到主要内容</a>
-      <Sider width={240} collapsedWidth={72} collapsed={collapsed} trigger={null} className="app-sidebar">
+      <Sider width={240} collapsedWidth={56} collapsed={collapsed} trigger={null} className="app-sidebar">
         <div className="sidebar-inner">
           <Link className="brand" to="/" aria-label="返回仪表盘">
-            <div className="brand-symbol"><Bug /></div>
+            <img className="brand-symbol" src={`${import.meta.env.BASE_URL}favicon.svg?v=star-ladybug`} width={42} height={42} alt="" />
             {!collapsed && <div className="brand-copy">
               <div className="brand-name">Self-Healing Agent Yunxiao</div>
               <div className="brand-caption">Multi-Agent 悬赏修复台</div>
@@ -161,28 +185,16 @@ const AppLayout: React.FC = () => {
       </Sider>
 
       <Layout className="app-main">
-        {!isWorkspace && <Header className="app-topbar">
-          <Breadcrumb
-            aria-label="页面路径"
-            className="topbar-location"
-            separator={<ChevronRight aria-hidden="true" />}
-            items={[
-              { title: <Link className="breadcrumb-home" to="/" aria-label="工作空间"><PanelsTopLeft aria-hidden="true" /><span>工作空间</span></Link> },
-              ...(isBugDetail
-                ? [
-                  { title: <Link className="breadcrumb-parent" to="/bugs"><Bug aria-hidden="true" /><span>Bug 悬赏榜</span></Link> },
-                  { title: <span className="breadcrumb-current" aria-current="page"><FileText aria-hidden="true" /><span>Bug 详情与补充</span></span> },
-                ]
-                : [{ title: <span className="breadcrumb-current" aria-current="page">{activeItem?.icon}<span>{activeItem?.label}</span></span> }]),
-            ]}
-          />
+        {!windowTitleBar && !isWorkspace && <Header className="app-topbar">
+          {breadcrumb}
         </Header>}
 
         <Content className={`app-content${isWorkspace ? ' workspace-content' : ''}${location.pathname === '/bugs' ? ' bug-list-content' : ''}`} id="main-content" tabIndex={-1}>
-          <div className="app-content-inner"><Outlet /></div>
+          <div className="app-content-inner">{children ?? <Outlet />}</div>
         </Content>
       </Layout>
     </Layout>
+    </>
   );
 };
 

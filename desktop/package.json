@@ -1,0 +1,35 @@
+{
+  "name": "yunxiao-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "description": "云效本地 Agent 工作台",
+  "author": "Yunxiao Workbench",
+  "main": "main.cjs",
+  "scripts": {
+    "dev": "node dev.mjs",
+    "renderer": "cd ../frontend && npm run build:desktop",
+    "start": "npm run renderer && electron .",
+    "package": "npm run renderer && electron-builder --mac zip"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.8.1"
+  },
+  "build": {
+    "appId": "local.yunxiao.workbench",
+    "productName": "云效工作台",
+    "mac": {
+      "icon": "build/icon.png"
+    },
+    "files": [
+      "*.cjs",
+      "renderer/**"
+    ],
+    "directories": {
+      "output": "dist"
+    }
+  },
+  "dependencies": {
+    "html-to-text": "^9.0.5"
+  }
+}

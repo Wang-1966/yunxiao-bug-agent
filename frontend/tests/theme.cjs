@@ -8,6 +8,16 @@ const { chromium } = require('playwright');
   const failures = [];
   const bug = { bug_id: 'DEMO-1', title: '示例：检查工作台视觉层级', priority: 'critical', status: 'analyzing', source_project: '方田云', source_status: '处理中' };
   const agents = [{ agent_id: 'demo-agent', name: '夜猫子修修', status: 'busy', current_stage: 'analyzing', progress: 25, logs: [], current_bug: bug }];
+  async function checkBrandLogo(page) {
+    const logo = page.locator('img.brand-symbol');
+    await logo.waitFor({ state: 'visible' });
+    const logoPath = await logo.evaluate(async (image) => {
+      await image.decode();
+      return new URL(image.currentSrc).pathname;
+    });
+    const faviconPath = await page.locator('link[rel="icon"][type="image/svg+xml"]').evaluate((link) => new URL(link.href).pathname);
+    assert.equal(logoPath, faviconPath, 'Sidebar and browser use the same brand artwork');
+  }
   async function open({ saved, savedAccent, dark = false, deniedStorage = false } = {}) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1050 }, colorScheme: dark ? 'dark' : 'light' });
     await context.addInitScript(({ saved, savedAccent, deniedStorage }) => {
@@ -40,7 +50,8 @@ const { chromium } = require('playwright');
     assert.equal(await page.locator('.app-content h1').count(), 0, 'Page banner title is removed');
     await page.locator('.metric-value').filter({ hasText: '24' }).waitFor();
     await page.getByRole('button', { name: '展开侧栏', exact: true }).waitFor();
-    assert.equal(await page.locator('.app-sidebar').evaluate((node) => node.getBoundingClientRect().width), 72, 'Sidebar is collapsed by default');
+    assert.equal(await page.locator('.app-sidebar').evaluate((node) => node.getBoundingClientRect().width), 56, 'Sidebar is collapsed by default');
+    await checkBrandLogo(page);
     await page.getByRole('button', { name: '展开侧栏', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('.app-sidebar').getBoundingClientRect().width === 240);
     return { context, page };
@@ -87,10 +98,48 @@ const { chromium } = require('playwright');
     const values = [luminance(a), luminance(b)].sort((x, y) => y - x);
     return (values[0] + 0.05) / (values[1] + 0.05);
   }
+  function colorDistance(a, b) {
+    const other = rgb(b);
+    return Math.max(...rgb(a).map((value, i) => Math.abs(value - other[i])));
+  }
+  async function navigationColors(page) {
+    // Palette tooltips cast a shadow over the sidebar sample near the footer.
+    await page.mouse.move(4, 4);
+    await page.locator('.ant-tooltip:visible').first().waitFor({ state: 'hidden' });
+    const png = await page.screenshot({ scale: 'css' });
+    return page.evaluate(async (base64) => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + base64;
+      await image.decode();
+      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(image, 0, 0);
+      const pixel = (x, y) => `rgb(${ctx.getImageData(x, y, 1, 1).data.slice(0, 3).join(', ')})`;
+      function text(selector) {
+        ctx.fillStyle = getComputedStyle(document.querySelector(selector)).color;
+        ctx.fillRect(0, 0, 1, 1);
+        return pixel(0, 0);
+      }
+      const bounds = (selector) => document.querySelector(selector).getBoundingClientRect();
+      const header = bounds('.app-topbar');
+      const selected = bounds('.app-sidebar .ant-menu-item-selected');
+      const breadcrumb = bounds('.app-topbar .breadcrumb-home');
+      const content = bounds('.app-content');
+      return {
+        origin: pixel(3, 3), right: pixel(image.width * 0.65, 3), bottom: pixel(3, image.height * 0.65),
+        sidebar: pixel(3, selected.y), topbar: pixel(header.x + 4, header.y + 4),
+        content: pixel(content.x + content.width / 2, content.y + 4),
+        selectedText: text('.ant-menu-item-selected .ant-menu-title-content'),
+        selectedBg: pixel(selected.x + 5, selected.y + selected.height / 2),
+        breadcrumbText: text('.breadcrumb-home'), breadcrumbBg: pixel(breadcrumb.x + 2, breadcrumb.y + breadcrumb.height / 2),
+      };
+    }, png.toString('base64'));
+  }
   async function checkAccents(page) {
     const choices = [['blue', '天际蓝', '#2563eb'], ['clay', '陶土橙', '#b75235'], ['jade', '翡翠绿', '#187858'], ['violet', '鸢尾紫', '#7055bb'], ['rose', '玫瑰红', '#b34166']];
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const [mode, label] of [['light', '浅色'], ['dark', '深色']]) {
       await page.locator('.sidebar-theme-switcher').getByText(label, { exact: true }).click();
+      const palettes = [];
       for (const [id, name, primary] of choices) {
         await page.getByRole('button', { name, exact: true }).click();
         const expected = `rgb(${rgb(primary).join(', ')})`;
@@ -103,17 +152,32 @@ const { chromium } = require('playwright');
           return {
             actions: ['bg', 'hover-bg', 'active-bg'].map((state) => token(`comp-button-primary-${state}`)),
             text: token('sys-text-on-accent'), link: token('sys-accent-strong'), surface: token('sys-surface-raised'),
-            info: token('sys-status-info'), error: token('sys-status-error-text'),
-            brand: token('brand'), icon: getComputedStyle(document.querySelector('.brand-symbol')).color,
+            info: token('sys-status-info'), error: token('sys-status-error-text'), neutral: token('sys-surface-subtle'),
           };
         });
         colors.actions.forEach((background) => assert(contrast(background, colors.text) >= 4.5, `${name} ${mode} button contrast`));
         assert(contrast(colors.link, colors.surface) >= 4.5, `${name} ${mode} link contrast`);
-        assert.deepEqual(rgb(colors.icon), rgb(colors.brand), 'Brand icon follows the accent');
+        const nav = await navigationColors(page);
+        palettes.push(nav);
+        for (const edge of ['right', 'bottom']) {
+          assert(colorDistance(nav.origin, colors.neutral) > colorDistance(nav[edge], colors.neutral) + 4,
+            `${name} ${mode} shell tint fades from the upper left toward the ${edge}`);
+          assert(colorDistance(nav[edge], colors.neutral) <= 2, `${name} ${mode} ${edge} edge reaches neutral`);
+        }
+        assert.notEqual(nav.sidebar, nav.content, `${name} ${mode} sidebar is distinct from content`);
+        assert.notEqual(nav.topbar, nav.content, `${name} ${mode} topbar is distinct from content`);
+        assert(contrast(nav.selectedText, nav.selectedBg) >= 4.5, `${name} ${mode} selected navigation text contrast`);
+        assert(contrast(nav.breadcrumbText, nav.breadcrumbBg) >= 4.5, `${name} ${mode} breadcrumb link contrast`);
+        await checkBrandLogo(page);
         assert.equal(colors.info, '#539af8', 'Information status keeps its semantic color');
         assert.equal(colors.error, mode === 'light' ? '#dc2626' : '#fca5a5', 'Error status is independent of the accent');
       }
+      for (const surface of ['sidebar', 'topbar']) {
+        assert.equal(new Set(palettes.map(p => p[surface])).size, choices.length, `${mode} ${surface} follows all five accents`);
+      }
+      assert.equal(new Set(palettes.map(p => p.content)).size, 1, `${mode} content stays neutral across accents`);
     }
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.reload();
     await page.locator('.metric-value').filter({ hasText: '24' }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), 'rose', 'Accent persists across reload');
@@ -155,7 +219,11 @@ const { chromium } = require('playwright');
     assert.equal(await page.locator('.app-topbar .ant-segmented').count(), 0, 'Theme controls move out of the topbar');
     assert.equal(await page.locator('.app-sidebar .sidebar-theme-switcher').count(), 1, 'Expanded sidebar contains the theme switcher');
     await page.getByRole('button', { name: '收起侧栏', exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('.app-sidebar').getBoundingClientRect().width === 72);
+    await page.waitForFunction(() => document.querySelector('.app-sidebar').getBoundingClientRect().width === 56);
+    const rail = await page.locator('.app-sidebar').boundingBox();
+    const item = await page.locator('.app-sidebar .ant-menu-item-selected').boundingBox();
+    assert.deepEqual([item.width, item.height], [42, 42], 'Collapsed navigation has a 42px click target');
+    assert(Math.abs(item.x + item.width / 2 - (rail.x + rail.width / 2)) <= 1, 'Collapsed navigation stays centered');
     await checkTopbar(page, 6);
     assert.equal(await page.locator('.brand-copy').count(), 0, 'Collapsed sidebar displays only the brand icon');
     assert.equal(await page.locator('.ant-menu-title-content').first().evaluate((node) => getComputedStyle(node).display), 'none', 'Collapsed navigation hides labels');
@@ -165,7 +233,7 @@ const { chromium } = require('playwright');
     await page.locator('.metric-value').filter({ hasText: '24' }).waitFor();
     await page.reload();
     await page.getByRole('button', { name: '展开侧栏', exact: true }).waitFor();
-    await page.waitForFunction(() => document.querySelector('.app-sidebar').getBoundingClientRect().width === 72);
+    await page.waitForFunction(() => document.querySelector('.app-sidebar').getBoundingClientRect().width === 56);
     await page.getByRole('button', { name: /切换界面主题，当前/ }).click();
     await page.getByRole('menuitem', { name: '深色', exact: true }).click();
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.metric')).backgroundColor === 'rgb(32, 36, 43)');
@@ -220,7 +288,6 @@ const { chromium } = require('playwright');
     await page.locator('.filter-toolbar').waitFor();
     await page.setViewportSize({ width: 1440, height: 1050 });
     await page.goto(`${origin}/llm-config`);
-    await page.locator('#stage_config_analyze_model').waitFor();
     await page.getByRole('button', { name: '添加提供商' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.waitFor();

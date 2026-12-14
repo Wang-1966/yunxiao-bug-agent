@@ -6,11 +6,10 @@ import {
   Button,
   Space,
   Select,
-  InputNumber,
+  Radio,
   message,
   Table,
   Tag,
-  Tabs,
   Modal,
   Popconfirm,
   AutoComplete,
@@ -18,33 +17,9 @@ import {
   Typography,
 } from 'antd';
 import { CircleCheck, Trash2, Download, Pencil, Plus, Save } from 'lucide-react';
+import { SettingsTabs } from '../Settings/SettingsTabs';
 import { llmConfigService } from '../../services/llmConfigService';
 import type { LLMConfig, LLMProvider, YunxiaoConfig } from '../../types';
-
-const { Option } = Select;
-
-const STAGE_META: Record<string, { badge: string; title: string; tip: string }> = {
-  analyze: {
-    badge: '🔎 第一棒 · 根因侦察',
-    title: 'ANALYZE 阶段',
-    tip: '建议使用高推理能力模型深入调用链定位根因',
-  },
-  propose: {
-    badge: '💡 第二棒 · 方案设计',
-    title: 'PROPOSE 阶段',
-    tip: '权衡改动影响面，生成多套候选方案供你拍板',
-  },
-  fix: {
-    badge: '🛠️ 第三棒 · 手术改码',
-    title: 'FIX 阶段',
-    tip: '按照确认方案在独立工作树编写高性价比补丁',
-  },
-  verify: {
-    badge: '🧪 第四棒 · 试炼验证',
-    title: 'VERIFY 阶段',
-    tip: '结合测试与构建输出校验修复完整性',
-  },
-};
 
 function errorDetail(error: unknown, fallback: string) {
   const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
@@ -74,7 +49,11 @@ const LLMConfigPage: React.FC = () => {
   const [yunxiaoConfig, setYunxiaoConfig] = useState<YunxiaoConfig | null>(null);
   const [yunxiaoLoading, setYunxiaoLoading] = useState(false);
   const [form] = Form.useForm();
-  const stageConfig = Form.useWatch('stage_config', form);
+  const engine = Form.useWatch('engine', form);
+  const defaultProvider = Form.useWatch('default_provider', form);
+  const selectedProvider = config?.providers.find((item) => item.id === defaultProvider);
+  const [probing, setProbing] = useState(false);
+  const [codexStatus, setCodexStatus] = useState('');
   const [yunxiaoForm] = Form.useForm();
   const [promptForm] = Form.useForm();
   const [providerForm] = Form.useForm();
@@ -85,16 +64,11 @@ const LLMConfigPage: React.FC = () => {
   const [modelOptions, setModelOptions] = useState<string[]>([]);
   const [modelWindows, setModelWindows] = useState<Record<string, number>>({});
 
-  const getProviderModelOptions = (providerId: string) => {
-    const provider = config?.providers.find((item) => item.id === providerId);
-    return [...new Set([provider?.default_model, ...(provider?.available_models || [])])]
-      .filter((model): model is string => !!model)
-      .map((value) => ({ value }));
-  };
-
-  const handleProviderChange = (providerId: string, stage: string) => {
-    const model = getProviderModelOptions(providerId)[0]?.value || '';
-    form.setFieldValue(['stage_config', stage, 'model'], model);
+  const probeCodex = async () => {
+    setProbing(true);
+    try { setCodexStatus((await llmConfigService.codexStatus()).message); }
+    catch { setCodexStatus('无法连接后端服务'); }
+    finally { setProbing(false); }
   };
 
   useEffect(() => {
@@ -143,16 +117,9 @@ const LLMConfigPage: React.FC = () => {
   };
 
   const handleSave = async (values: any) => {
-    const {
-      providers: _providers,
-      default_provider: _defaultProvider,
-      default_model: _defaultModel,
-      use_stage_config: _useStageConfig,
-      ...rest
-    } = values;
-    const payload = Object.prototype.hasOwnProperty.call(values, 'stage_config')
-      ? { ...rest, use_stage_config: true }
-      : rest;
+    const payload = values.engine === 'pi'
+      ? { engine: 'pi' as const, default_provider: values.default_provider, default_model: values.default_model, use_stage_config: false }
+      : values.engine === 'codex' ? { engine: 'codex' as const } : { response_style: values.response_style };
     setLoading(true);
     try {
       const updated = await llmConfigService.update(payload);
@@ -167,10 +134,11 @@ const LLMConfigPage: React.FC = () => {
 
   const persistProviders = async (
     providers: LLMProvider[],
-    defaults?: { default_provider: string; default_model: string },
+    defaults?: Partial<Pick<LLMConfig, 'default_provider' | 'default_model' | 'stage_config'>>,
   ) => {
     const updated = await llmConfigService.update({ providers, ...defaults });
     setConfig(updated);
+    form.setFieldsValue({ default_provider: updated.default_provider, default_model: updated.default_model });
     return updated;
   };
 
@@ -285,13 +253,6 @@ const LLMConfigPage: React.FC = () => {
 
   const removeProvider = async (provider: LLMProvider) => {
     if (!config) return;
-    const usedStage = Object.entries(config.stage_config || {}).find(
-      ([, stage]) => stage.provider === provider.id,
-    );
-    if (usedStage) {
-      message.error(`该提供商仍被 ${usedStage[0]} 阶段使用，请先修改阶段配置`);
-      return;
-    }
     const providers = config.providers.filter((item) => item.id !== provider.id);
     const defaults =
       config.default_provider === provider.id
@@ -302,7 +263,8 @@ const LLMConfigPage: React.FC = () => {
         : undefined;
     setSavingProvider(true);
     try {
-      await persistProviders(providers, defaults);
+      const stages = Object.fromEntries(Object.entries(config.stage_config || {}).filter(([, stage]) => stage.provider !== provider.id));
+      await persistProviders(providers, { ...defaults, stage_config: stages });
       message.success('提供商已删除');
     } catch (error) {
       message.error(errorDetail(error, '删除提供商失败'));
@@ -389,20 +351,34 @@ const LLMConfigPage: React.FC = () => {
   ];
 
   return (
-    <div className="settings-page">
-      <Tabs
-        defaultActiveKey="llm"
-        renderTabBar={(props, DefaultTabBar) => (
-          <div className="settings-sticky-header">
-            <DefaultTabBar {...props} />
-          </div>
-        )}
+    <SettingsTabs defaultActiveKey="llm"
         items={[
           {
             key: 'llm',
-            label: 'LLM 配置',
+            label: '智能体配置',
             children: (
               <>
+                <Form form={form} layout="vertical" onFinish={handleSave} initialValues={{ engine: 'pi' }}>
+                  <section className="config-section">
+                    <h2>任务执行器</h2>
+                    <Form.Item name="engine" label="新任务默认使用">
+                      <Radio.Group options={[{ label: '本地 Codex', value: 'codex' }, { label: 'Pi · API 模型', value: 'pi' }]} />
+                    </Form.Item>
+                    {engine === 'pi' && <>
+                      <Form.Item name="default_provider" label="提供商"><Select options={config?.providers.map((p) => ({ label: p.name, value: p.id }))}
+                        onChange={(id) => { const p = config?.providers.find((item) => item.id === id); form.setFieldValue('default_model', p?.default_model || p?.available_models[0]); }} /></Form.Item>
+                      <Form.Item name="default_model" label="模型"><AutoComplete placeholder="选择或输入模型名称"
+                        options={(selectedProvider?.available_models || []).map((value) => ({ value }))}
+                        filterOption={(input, option) => String(option?.value).toLowerCase().includes(input.toLowerCase())} /></Form.Item>
+                    </>}
+                    {engine === 'codex' && <div className="codex-connection">
+                      <span>使用后端主机的 Codex 登录账号，每个 Bug 使用独立对话。</span>
+                      <Button onClick={() => void probeCodex()} loading={probing}>检测连接</Button>
+                      <span role="status">{codexStatus}</span>
+                    </div>}
+                    <Button type="primary" htmlType="submit" loading={loading} icon={<Save />}>保存配置</Button>
+                  </section>
+                </Form>
                 <section className="data-section">
                   <div className="section-heading">
                     <h2>提供商列表</h2>
@@ -428,92 +404,6 @@ const LLMConfigPage: React.FC = () => {
                   />
                 </section>
 
-                <Form
-                  form={form}
-                  layout="vertical"
-                  onFinish={handleSave}
-                  initialValues={config || {}}
-                >
-                  <section className="config-section">
-                    <h2>阶段配置（四棒接力）</h2>
-                    <div className="stage-grid">
-                      {['analyze', 'propose', 'fix', 'verify'].map((stage) => {
-                        const meta = STAGE_META[stage];
-                        return (
-                          <div key={stage} className="stage-fields">
-                            <div className="page-eyebrow" style={{ marginBottom: 6 }}>
-                              {meta.badge}
-                            </div>
-                            <h3>{meta.title}</h3>
-                            <p
-                              style={{
-                                fontSize: 12,
-                                color: 'var(--muted)',
-                                marginBottom: 14,
-                              }}
-                            >
-                              {meta.tip}
-                            </p>
-                            <Form.Item name={['stage_config', stage, 'provider']} label="提供商">
-                              <Select
-                                placeholder="选择提供商"
-                                onChange={(providerId) => handleProviderChange(providerId, stage)}
-                              >
-                                {config?.providers.map((p) => (
-                                  <Option key={p.id} value={p.id}>
-                                    {p.name}
-                                  </Option>
-                                ))}
-                              </Select>
-                            </Form.Item>
-
-                            <Form.Item name={['stage_config', stage, 'model']} label="模型">
-                              <AutoComplete
-                                placeholder="选择或输入模型名称"
-                                options={getProviderModelOptions(stageConfig?.[stage]?.provider)}
-                                filterOption={(input, option) =>
-                                  String(option?.value).toLowerCase().includes(input.toLowerCase())
-                                }
-                              />
-                            </Form.Item>
-
-                            <Space>
-                              <Form.Item
-                                name={['stage_config', stage, 'temperature']}
-                                label="Temperature"
-                              >
-                                <InputNumber min={0} max={2} step={0.1} style={{ width: 120 }} />
-                              </Form.Item>
-
-                              <Form.Item
-                                name={['stage_config', stage, 'max_tokens']}
-                                label="Max Tokens"
-                              >
-                                <InputNumber
-                                  min={1000}
-                                  max={32000}
-                                  step={1000}
-                                  style={{ width: 120 }}
-                                />
-                              </Form.Item>
-                            </Space>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </section>
-
-                  <Form.Item>
-                    <Button
-                      type="primary"
-                      htmlType="submit"
-                      loading={loading}
-                      icon={<Save />}
-                    >
-                      保存配置
-                    </Button>
-                  </Form.Item>
-                </Form>
                 <Modal
                   title={editingProvider ? '编辑提供商' : '添加提供商'}
                   open={editorOpen}
@@ -723,7 +613,6 @@ const LLMConfigPage: React.FC = () => {
           },
         ]}
       />
-    </div>
   );
 };
 

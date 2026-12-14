@@ -58,8 +58,8 @@ async def get_conversation(agent_id: str):
                 outcome = '本轮执行未完成，可继续对话处理'
             elif row[0] == 'idle':
                 outcome = '修复已验收并交付' if row[2] == 'resolved' else '本轮执行已结束'
-        return {'messages': items, 'discussing': agent_discussion.busy(agent_id), 'engine': 'pi',
-                'status': row[0] if row else 'idle', 'can_send': bool(row and row[1] == agent_id),
+        return {'messages': items, 'discussing': agent_discussion.busy(agent_id), 'engine': (saved.get('input_snapshot') or {}).get('engine', 'pi'),
+                'status': row[0] if row else 'idle', 'can_send': bool(row and row[1] == agent_id and (row[0] != 'idle' or (saved.get('input_snapshot') or {}).get('engine') != 'codex')),
                 'assigned_agent_id': row[1] if row else None,
                 'repair_summary': summary, 'outcome': outcome}
     except KeyError:
@@ -86,15 +86,20 @@ async def send_conversation(agent_id: str, request: ConversationMessageRequest):
     runner = get_orchestrator()
     # 与停止/删除/审批互斥，消息不会在交付事务中偷偷启动另一个执行器。
     async with runner._agent_control_lock, _delivery_lock, conversation.lock_for(agent_id):
+        if agent_id in runner.running_agents or (runner.get_agent_status(agent_id) or {}).get('status') == 'queued':
+            runner.pending_input_checks.add(agent_id)
         try:
             async with aiosqlite.connect(get_db_path()) as db:
-                row = await (await db.execute('SELECT status FROM agents WHERE agent_id=?', (agent_id,))).fetchone()
+                row = await (await db.execute("""SELECT a.status,h.result FROM agents a LEFT JOIN task_history h
+                    ON h.id=(SELECT MAX(id) FROM task_history WHERE agent_id=a.agent_id) WHERE a.agent_id=?""", (agent_id,))).fetchone()
+                if row and row[0] == 'idle' and json.loads(row[1] or '{}').get('input_snapshot', {}).get('engine') == 'codex':
+                    raise ValueError('该 Codex 任务已结束')
                 if not row:
                     raise KeyError(agent_id)
             message_id = await conversation.add_user(agent_id, request)
             pending = await conversation.pending(agent_id)
             current_pending = any(item['id'] == message_id for item in pending)
-            result = await agent_discussion.dispatch_pending(agent_id, runner, status=row[0], pending=pending)
+            result = await agent_discussion.dispatch_pending(agent_id, runner, status=row[0], pending=pending, user_initiated=True)
             if result:
                 return {'id': message_id, 'status': 'delivered', 'retry': result}
             return {'id': message_id, 'status': 'queued' if current_pending else 'delivered'}
@@ -200,6 +205,7 @@ async def _read_agent_statuses(agent_id=None):
                     report = {**report, 'checks': [], 'reproduction_before': None}
 
                 agents.append(AgentStatus(
+                    engine=(state.get('input_snapshot') or {}).get('engine', 'pi'),
                     agent_id=agent_dict["agent_id"],
                     name=agent_dict["name"],
                     status=agent_dict["status"],
@@ -285,7 +291,7 @@ async def submit_task(request: TaskSubmitRequest):
             if not row:
                 raise HTTPException(status_code=404, detail="Bug not found")
 
-        task_id = await get_orchestrator().submit_task(request.bug_id, request.priority, supplement_revision=request.supplement_revision)
+        task_id = await get_orchestrator().submit_task(request.bug_id, request.priority, supplement_revision=request.supplement_revision, **({'engine': request.engine} if request.engine else {}))
 
         logger.info(f"Task submitted: {task_id} for bug {request.bug_id}")
 

@@ -1,0 +1,49 @@
+.repair-repository-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.repair-repository-field label,
+.repair-repository-option small,
+.repair-repository-branch {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.repair-repository-field .ant-select {
+  width: 100%;
+  min-width: 180px;
+}
+
+.repair-repository-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 8px;
+  line-height: 1.5;
+}
+
+.repair-repository-option strong,
+.repair-repository-branch {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.repair-repository-option small {
+  grid-column: 1 / -1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.repair-repository-branch {
+  max-width: 14ch;
+}
+
+.repair-repository-branch .git-icon {
+  width: 13px;
+  height: 13px;
+  margin-inline-end: 3px;
+  vertical-align: -2px;
+}

@@ -231,7 +231,7 @@ async def test_scheduler_executes_updates_and_stops_on_node_error(task_db):
 
 
 @pytest.mark.asyncio
-async def test_fetch_reads_real_details_and_implementation_cannot_fake_success():
+async def test_fetch_reads_real_details_and_implementation_cannot_fake_success(initialized_bug_db):
     from src.agent.nodes import fetch_bug_node, implement_fix_node, verify_fix_node
 
     with patch("src.api.bugs.get_bug_details", AsyncMock(return_value={"title": "真实标题", "description": "真实描述"})):
@@ -980,3 +980,62 @@ async def test_manual_bug_confirmation_does_not_write_yunxiao(task_db, tmp_path,
         result = await agents.confirm_agent_repair(agent_id, RepairConfirmation(confirmed=True))
     assert result['status'] == 'resolved' and result['yunxiao_sync'] is None
     YunxiaoClient.set_bug_in_progress.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_codex_replies_and_rework_use_original_thread_and_worktree(task_db, tmp_path, monkeypatch):
+    from src.core import codex_agent
+    from src.models.agent import ConversationMessageRequest
+
+    repo = tmp_path / 'origin'
+    repo.mkdir()
+    subprocess.run(['git', 'init', '-q', '-b', 'main', str(repo)], check=True)
+    (repo / 'answer').write_text('old')
+    subprocess.run(['git', '-C', str(repo), 'add', 'answer'], check=True)
+    subprocess.run(['git', '-C', str(repo), '-c', 'user.name=Test', '-c', 'user.email=t@example.com',
+                    'commit', '-qm', 'initial'], check=True)
+    monkeypatch.setattr(orchestrator.settings, 'worktrees_dir', str(tmp_path / 'worktrees'))
+    async with aiosqlite.connect(task_db) as db:
+        await db.execute("UPDATE bugs SET repo_path=?,branch='main',test_command='test -s answer' WHERE bug_id='one'", (str(repo),))
+        await db.commit()
+    calls = []
+
+    async def turn(cwd, thread_id, inputs, stream, checkpoint, accepted):
+        calls.append((cwd, thread_id, inputs))
+        await checkpoint('same-thread')
+        await accepted()
+        if len(calls) > 1:
+            (Path(cwd) / 'answer').write_text(inputs[-1]['text'])
+        await stream.say('收到')
+        return '收到'
+
+    monkeypatch.setattr(codex_agent, 'run_turn', turn)
+    runner = orchestrator.MultiAgentOrchestrator()
+    runner._running = True
+    monkeypatch.setattr(agents, 'get_orchestrator', lambda: runner)
+    async def step():
+        _, _, task = runner.task_queue.get_nowait()
+        await runner._start_agent(task)
+        await runner.running_agents[agent_id]
+        await asyncio.sleep(0)
+        return await agents.get_conversation(agent_id)
+
+    task_id = await runner.submit_task('one', engine='codex')
+    agent_id = f'agent-{task_id}'
+    first = await step()
+    assert (first['engine'], first['status']) == ('codex', 'paused')
+    runner.agent_states.clear()  # resume from SQLite after losing process-local state
+    request = ConversationMessageRequest(client_id='codex-message-1', text='new')
+    await agents.send_conversation(agent_id, request)
+    await agents.send_conversation(agent_id, request)
+    assert runner.task_queue.qsize() == 1
+    second = await step()
+    assert second['status'] == 'awaiting_confirmation'
+    assert [row['status'] for row in second['messages'] if row['role'] == 'user'] == ['delivered']
+    await agents.confirm_agent_repair(agent_id, RepairConfirmation(confirmed=False, feedback='updated'))
+    assert (await step())['status'] == 'awaiting_confirmation'
+    assert [call[1] for call in calls] == [None, 'same-thread', 'same-thread']
+    assert len({call[0] for call in calls}) == 1
+    assert (repo / 'answer').read_text() == 'old'
+    await agents.confirm_agent_repair(agent_id, RepairConfirmation(confirmed=True))
+    assert (repo / 'answer').read_text() == 'updated'

@@ -51,6 +51,10 @@ class LLMFactory:
         return cls._config
 
     @classmethod
+    def get_engine(cls):
+        return cls._config.engine if cls._config is not None else "pi"
+
+    @classmethod
     def get_response_style(cls) -> str:
         """未初始化配置时保持既有表达，独立节点调用也可使用默认模板。"""
         return cls._config.response_style if cls._config is not None else 'detailed'

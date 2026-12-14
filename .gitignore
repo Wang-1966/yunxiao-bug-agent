@@ -11,3 +11,5 @@
 .backend.pid
 .frontend.pid
 backend/backend.log
+
+/desktop/renderer/

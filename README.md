@@ -1,10 +1,12 @@
 # 云效 Bug 修复 Agent
 
+桌面版通过 IPC 连接本机 Codex 或 Pi CLI，在项目原目录和当前本地分支中处理云效 Bug，Codex 会话通过 app-server 归入对应项目。macOS Apple Silicon 构建支持独立安装，使用方法和开发入口见 [Electron 工作台](desktop/README.md)。
+
 开源 **Bug Agent**，用来**自动修复云效 Bug**。从云效同步缺陷后，Agent 在隔离工作树里分析根因、改代码、跑复现测试；方案确认、逐项验收和合并仍由人决定。
 
-本机 Web 系统，模型走可配置的 OpenAI 兼容接口，多个 Agent 可并发。也覆盖这些检索：自动修复 Bug、自动修 Bug、BugAgent、云效缺陷自动修复、AI 修代码、autonomous bug repair、self-healing agent。
+旧版 Web 系统，模型走可配置的 OpenAI 兼容接口，多个 Agent 可并发。也覆盖这些检索：自动修复 Bug、自动修 Bug、BugAgent、云效缺陷自动修复、AI 修代码、autonomous bug repair、self-healing agent。
 
-## 当前架构
+## 旧版 Web 架构
 
 LangGraph 只负责阶段编排。编码、工具循环、上下文压缩和会话续跑全部交给 Pi（`@earendil-works/pi-coding-agent`）。Python 宿主管权限、受控搜索、复现验证、证据、Git 交付和人工审批。旧 native 工具循环与内核切换已删除。
 

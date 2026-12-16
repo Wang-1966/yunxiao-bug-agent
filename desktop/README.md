@@ -2,11 +2,11 @@
 
 首版面向 Apple Silicon macOS。解压安装包，将「云效工作台.app」拖入“应用程序”。开发构建采用本机 ad-hoc 签名，尚未公证。
 
-桌面端通过 renderer → preload IPC → Electron 主进程 → worker 驱动本机 Agent。Codex 使用 app-server 的 JSON-RPC，Pi 使用 CLI RPC；会话与任务状态保存在本机 SQLite。每次继续都恢复原 Agent 会话。桌面流程由 worker 中的任务状态和队列推进，旧 Python 后端的 LangGraph 属于 Web 实现。
+桌面端通过 renderer → preload IPC → Electron 主进程 → worker 驱动本机 Agent。Codex 使用 app-server 的 JSON-RPC，Pi 使用 CLI RPC；会话与任务状态保存在本机 SQLite。每次继续都恢复原 Agent 会话。桌面流程由 worker 中的任务状态和队列推进。
 
 1. 先在本机的 Codex 或 Pi CLI 登录，再到「模型与通用配置」的「智能体配置」查看检测结果和选择默认 Agent。
 2. 在「Agent 工位实况」点击「新建对话」，选择已绑定项目或本机 Git 仓库，输入任务。Agent 直接使用仓库原目录和当前本地分支，沿用已有依赖和环境。可以从工位重新打开原对话，继续追问、回答问题或处理授权。
-3. 在「云效配置」中填写组织 ID 和 Access Token，选择具体项目或「全部项目」。桌面端同步分配给当前账号的 Bug。自动派单项目需要绑定本机仓库；Token 通过 Electron safeStorage 加密保存。首次同步建立基线，启用自动派单后按五分钟间隔处理新分配的未关闭 Bug。
+3. 在「云效配置」中填写组织 ID 和 Access Token，选择具体项目或「全部项目」。桌面端同步分配给当前账号的 Bug。自动派单项目需要绑定本机仓库；Token 保存在本机应用数据目录（权限 0600，不调用系统钥匙串）。首次同步建立基线，启用自动派单后按五分钟间隔处理新分配的未关闭 Bug。
 4. 在对话页查看目录改动，或打开项目目录自行运行。代码保留在本地当前分支，由用户管理提交；工作台不创建工作树、切换分支或启动预览服务。
 
 在「Bug 悬赏榜」点击「从云效同步」可以立即核对。列表会显示当前同步的项目、历史 Bug 核对进度和本次新增数量。首次使用可从同一个按钮进入「云效配置」。
@@ -52,8 +52,6 @@ Codex 的初始默认模型为 `gpt-6.1-sol`，思考程度为“中”（`mediu
 开发版使用独立的「云效工作台-dev」应用数据目录。桌面代码自动重启时，正在运行的 Agent 会暂停，重新打开原对话可以继续。`npm start` 用于预览构建产物，`npm run package` 用于打包。
 
 在有 Developer ID 证书的 Mac 上制作本地测试包，可运行 `npm run package -- --config.mac.identity=-` 明确选择 ad-hoc 签名。
-
-同机迁移旧 Web 数据时，先打开一次桌面开发版，再在 `desktop` 目录运行 `./node_modules/.bin/electron scripts/import-web.cjs`。脚本使用 `backend/venv` 读取 Web 的有效配置，备份当前桌面数据库，再导入项目、Bug、本地补充和图片。云效凭据加密保存在本机。重新打开开发版后即可使用导入的连接。
 
 desktop/tests/chat.cjs 使用 Playwright Electron 驱动和临时仓库测试授权和会话恢复。ELECTRON_BINARY 指定 Electron 可执行文件，PLAYWRIGHT_MODULE 指定 Playwright 模块路径；测试安装包时设置 PACKAGED_APP=1。测试使用临时 CLI，不调用个人模型。
 

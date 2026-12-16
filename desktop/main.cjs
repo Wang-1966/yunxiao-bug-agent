@@ -4,7 +4,6 @@ const {
   ipcMain,
   dialog,
   utilityProcess,
-  safeStorage,
   shell,
   Menu,
   Tray,
@@ -16,6 +15,8 @@ const {
 const path = require("node:path");
 const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
+const { credentialPath, readCredential, writeCredential } = require("./credential-store.cjs");
+const { createTrayIcon } = require("./tray-icon.cjs");
 // 附件视频通过只读自定义协议播放（支持 Range 拖动进度），避免把大文件编码为 base64 经 IPC 传输。
 const ATTACHMENT_SCHEME = "yx-attachment";
 protocol.registerSchemesAsPrivileged([
@@ -99,7 +100,9 @@ function call(method, params) {
 }
 function show() {
   if (window) {
+    if (window.isMinimized()) window.restore();
     window.show();
+    app.focus({ steal: true });
     return;
   }
   window = new BrowserWindow({
@@ -141,15 +144,10 @@ else
     fs.mkdirSync(app.getPath("userData"), { recursive: true });
     registerAttachmentProtocol();
     startWorker();
-    const secret = path.join(app.getPath("userData"), "yunxiao.credential");
-    if (fs.existsSync(secret)) {
-      try {
-        call("credential", {
-          token: safeStorage.decryptString(fs.readFileSync(secret)),
-        }).catch(console.error);
-      } catch {
-        /* Reauthorize from settings. */
-      }
+    const secret = credentialPath(app.getPath("userData"));
+    const savedToken = readCredential(secret);
+    if (savedToken) {
+      call("credential", { token: savedToken }).catch(console.error);
     }
     for (const method of [
       "openWorktree",
@@ -238,18 +236,14 @@ else
           return call(method, { path: result.filePaths[0] });
         }
         if (method === "configure" && params.token) {
-          if (!safeStorage.isEncryptionAvailable())
-            throw Error("系统凭据存储不可用");
-          fs.writeFileSync(secret, safeStorage.encryptString(params.token), {
-            mode: 0o600,
-          });
+          writeCredential(secret, params.token);
           await call("credential", { token: params.token });
           delete params.token;
         }
         return call(method, params);
       });
     }
-    const icon = nativeImage.createFromNamedImage("NSActionTemplate");
+    const icon = createTrayIcon(nativeImage);
     if (!icon.isEmpty()) {
       tray = new Tray(icon);
       tray.setToolTip("云效工作台");

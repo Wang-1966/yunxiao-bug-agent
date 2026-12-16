@@ -618,7 +618,7 @@ function Workbench() {
                      <span className="settings-card-icon" aria-hidden="true"><Cloud size={16} /></span>
                      <h2 id="cloud-settings-title">云效连接</h2>
                    </div>
-                   <p>同步分配给当前账号的云效 Bug；Access Token 通过系统安全凭据库加密存储在本地。</p>
+                   <p>同步分配给当前账号的云效 Bug；Access Token 保存在本机用户目录中，仅当前账号可读。</p>
                  </div>
                  <span className="cloud-endpoint-badge">openapi-rdc.aliyuncs.com</span>
                </div>
@@ -651,7 +651,7 @@ function Workbench() {
                    label={
                      <span className="cloud-token-label">
                        <span>Access Token</span>
-                       {snap?.tokenConfigured && <span className="cloud-token-pill">已加密保存</span>}
+                       {snap?.tokenConfigured && <span className="cloud-token-pill">已保存</span>}
                      </span>
                    }
                  >

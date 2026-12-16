@@ -1,15 +1,10 @@
 .env
 **/.env
-**/venv/
-**/__pycache__/
 **/data/
 **/logs/
 **/node_modules/
 **/dist/
 
 **/.worktrees/
-.backend.pid
-.frontend.pid
-backend/backend.log
 
 /desktop/renderer/

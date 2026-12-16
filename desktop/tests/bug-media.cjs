@@ -111,7 +111,7 @@ test("prepareFiles 流式落盘保留真实文件名后缀，超大附件自动�
   }
 });
 
-test("taskPresentation 对视频附件仅返回文件名而不生成内联 base64，同时保留跳过提示文案", async () => {
+test("taskPresentation 对视频附件返回自定义协议播放地址而不生成内联 base64，同时保留跳过提示文案", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "bug-video-present-"));
   try {
     const videoFile = path.join(root, "1-ipad-demo.mp4");
@@ -134,7 +134,7 @@ test("taskPresentation 对视频附件仅返回文件名而不生成内联 base6
     const [presented] = await taskPresentation([entry], root);
     assert.match(presented.displayBody, /附件提示：超大录屏\.mp4/);
     assert.equal(presented.taskMedia.length, 2);
-    assert.deepEqual(presented.taskMedia[0], { name: "1-ipad-demo.mp4" });
+    assert.deepEqual(presented.taskMedia[0], { name: "1-ipad-demo.mp4", video: "yx-attachment://local/1-ipad-demo.mp4" });
     assert.equal(presented.taskMedia[1].name, "2-shot.png");
     assert.match(presented.taskMedia[1].src, /^data:image\/png;base64,/);
   } finally {

@@ -4,6 +4,8 @@ const path = require('node:path');
 
 const BUG_TASK_INTRO = '请调查并修复以下云效 Bug。';
 const MAX_INLINE_IMAGE_BYTES = 20_000_000;
+const VIDEO_EXTENSIONS = new Set(['.mp4', '.mov', '.m4v', '.webm']);
+const VIDEO_PROTOCOL = 'yx-attachment://local/';
 const descriptionText = compile({
   wordwrap: false,
   preserveNewlines: true,
@@ -55,6 +57,10 @@ async function readAttachmentFile(file, attachmentRoot, displayName) {
     const resolved = await realpath(file);
     const root = await realpath(attachmentRoot);
     if (!resolved.startsWith(root + path.sep)) return { name };
+    if (VIDEO_EXTENSIONS.has(path.extname(resolved).toLowerCase())) {
+      const relative = path.relative(root, resolved).split(path.sep).map(encodeURIComponent).join('/');
+      return { name, video: VIDEO_PROTOCOL + relative };
+    }
     const handle = await open(resolved, 'r');
     let size = 0;
     let mime = null;

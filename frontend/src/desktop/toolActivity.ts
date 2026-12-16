@@ -7,8 +7,8 @@ export type ChatEntry = {
   role: string;
   body: string;
   displayBody?: string;
-  taskMedia?: { name: string; src?: string; unavailable?: boolean }[];
-  userMedia?: { name: string; src?: string; unavailable?: boolean }[];
+  taskMedia?: { name: string; src?: string; video?: string; unavailable?: boolean }[];
+  userMedia?: { name: string; src?: string; video?: string; unavailable?: boolean }[];
   tool?: { kind: ToolKind; files?: { path: string; kind: FileAction }[]; failed?: boolean; output?: string;
     exitCode?: number; status?: string };
 };

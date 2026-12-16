@@ -438,7 +438,7 @@ function queueInternalTurn(s, payload) {
 function queueJenkinsBuild(s) {
   queueInternalTurn(s, {
     jenkinsBuild: true,
-    text: "请通过已配置的 MCP 工具触发 test 环境的 Jenkins 构建，并汇报构建结果。",
+    text: "请通过已配置的 MCP 工具触发 test 环境的 Jenkins 构建（仅需触发，无需等待或汇报构建结果）。",
   });
 }
 function reportTestMerge(s, { pushRes, upstream, restored, jenkinsAfter, byAgent }) {
@@ -518,7 +518,7 @@ function buildJenkinsPrompt(s) {
   const delivered = s.branch === TEST_BRANCH ? "已推送到远端 test 分支" : "已合并并推送到远端 test 分支";
   return [
     `本次修复代码${delivered}（本地仓库：${s.repo}）。请使用你已配置的 MCP 工具（例如 mcp-toolkit 的 jenkins_deploy_execute）触发该仓库 test 环境的 Jenkins 构建：`,
-    "1. 构建分支固定为 test；\n2. 根据仓库名称及项目配置（如 Jenkinsfile、部署脚本、package.json / pom.xml 中的应用名）确定 Jenkins 的 project 或 job，必要时可先调用 jenkins_deploy_dry_run 预检；仍无法确定时请停止并说明原因，不要猜测触发其他项目；\n3. 本回合只负责触发构建：不要修改任何文件，不要执行任何 git 命令；\n4. 完成后汇报使用的 project/job、构建号、构建结果及链接；如果当前没有可用的 Jenkins MCP 工具，请如实说明。",
+    "1. 构建分支固定为 test；\n2. 根据仓库名称及项目配置（如 Jenkinsfile、部署脚本、package.json / pom.xml 中的应用名）确定 Jenkins 的 project 或 job，必要时可先调用 jenkins_deploy_dry_run 预检；仍无法确定时请停止并说明原因，不要猜测触发其他项目；\n3. 本回合只负责触发构建：不要修改任何文件，不要执行任何 git 命令；\n4. 构建是异步的，只需成功触发即可：调用 jenkins_deploy_execute 时请传 noWait=true，不要等待、轮询或汇报构建结果；触发后仅用一句话说明已触发的 project/job；如果当前没有可用的 Jenkins MCP 工具或触发失败，请如实说明。",
   ].join("\n\n");
 }
 async function runTurn(s, p, queueSeq) {

@@ -10,10 +10,31 @@ const {
   Tray,
   nativeImage,
   Notification,
+  protocol,
+  net,
 } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
+// 附件视频通过只读自定义协议播放（支持 Range 拖动进度），避免把大文件编码为 base64 经 IPC 传输。
+const ATTACHMENT_SCHEME = "yx-attachment";
+protocol.registerSchemesAsPrivileged([
+  { scheme: ATTACHMENT_SCHEME, privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } },
+]);
+function registerAttachmentProtocol() {
+  protocol.handle(ATTACHMENT_SCHEME, async (request) => {
+    try {
+      const url = new URL(request.url);
+      if (url.hostname !== "local") return new Response(null, { status: 404 });
+      const root = fs.realpathSync(path.join(app.getPath("userData"), "attachments"));
+      const file = fs.realpathSync(path.join(root, decodeURIComponent(url.pathname)));
+      if (!file.startsWith(root + path.sep) || !fs.statSync(file).isFile()) return new Response(null, { status: 404 });
+      return net.fetch(pathToFileURL(file).href, { headers: request.headers });
+    } catch {
+      return new Response(null, { status: 404 });
+    }
+  });
+}
 const page = path.join(__dirname, "renderer", "desktop.html");
 const devUrl = !app.isPackaged && process.env.YUNXIAO_DEV_URL;
 if (devUrl) {
@@ -118,6 +139,7 @@ else
       app.dock.setIcon(path.join(__dirname, "build", "icon.png"));
     }
     fs.mkdirSync(app.getPath("userData"), { recursive: true });
+    registerAttachmentProtocol();
     startWorker();
     const secret = path.join(app.getPath("userData"), "yunxiao.credential");
     if (fs.existsSync(secret)) {

@@ -115,7 +115,9 @@ const TaskBriefCard = memo(function TaskBriefCard({ body, taskMedia }: Pick<Chat
         </div>
       )}
       {!!taskMedia?.length && <Image.PreviewGroup><div className="session-task-media">
-        {taskMedia.map((file, index) => file.src
+        {taskMedia.map((file, index) => file.video
+          ? <video key={index} className="session-task-video" src={file.video} controls preload="metadata" aria-label={file.name} title={file.name} />
+          : file.src
           ? <Image key={index} src={file.src} width={148} height={100} alt={`问题截图 ${index + 1}`} />
           : <span className="session-task-file" key={index}><Paperclip size={12} aria-hidden="true" /><span>{file.name}{file.unavailable ? "（文件不可用）" : ""}</span></span>)}
       </div></Image.PreviewGroup>}

@@ -181,6 +181,11 @@ function YunxiaoStatusCell({ bug, local, onChanged }: { bug: Bug; local?: LocalB
   );
 }
 
+// 本地已修复但云效状态仍未进入终态的 Bug，在快捷标签中归入「待处理」，直到云效状态同步。
+function tabStatusOf(b: Bug): Bug['status'] {
+  return b.status === 'resolved' && b.source_status && !isTerminalSourceStatus(b.source_status) ? 'pending' : b.status;
+}
+
 const BugList: React.FC<{ local?: LocalBugs }> = ({ local }) => {
   const [bugs, setBugs] = useState<Bug[]>([]);
   const [loading, setLoading] = useState(false);
@@ -408,11 +413,12 @@ const BugList: React.FC<{ local?: LocalBugs }> = ({ local }) => {
     let resolved = 0;
     let failed = 0;
     for (const b of baseLocalRows) {
-      if (b.status === 'pending') pending += 1;
-      else if (ACTIVE_STATUSES.has(b.status)) active += 1;
-      else if (ATTENTION_STATUSES.has(b.status)) attention += 1;
-      else if (b.status === 'resolved') resolved += 1;
-      else if (b.status === 'failed') failed += 1;
+      const tabStatus = tabStatusOf(b);
+      if (tabStatus === 'pending') pending += 1;
+      else if (ACTIVE_STATUSES.has(tabStatus)) active += 1;
+      else if (ATTENTION_STATUSES.has(tabStatus)) attention += 1;
+      else if (tabStatus === 'resolved') resolved += 1;
+      else if (tabStatus === 'failed') failed += 1;
     }
     return {
       all: baseLocalRows.length,
@@ -430,11 +436,12 @@ const BugList: React.FC<{ local?: LocalBugs }> = ({ local }) => {
     const filtered = baseLocalRows.filter((b) => {
       if (filters.status && filters.status !== b.status) return false;
       if (!filters.status && quickTab !== 'all') {
-        if (quickTab === 'pending' && b.status !== 'pending') return false;
-        if (quickTab === 'active' && !ACTIVE_STATUSES.has(b.status)) return false;
-        if (quickTab === 'attention' && !ATTENTION_STATUSES.has(b.status)) return false;
-        if (quickTab === 'resolved' && b.status !== 'resolved') return false;
-        if (quickTab === 'failed' && b.status !== 'failed') return false;
+        const tabStatus = tabStatusOf(b);
+        if (quickTab === 'pending' && tabStatus !== 'pending') return false;
+        if (quickTab === 'active' && !ACTIVE_STATUSES.has(tabStatus)) return false;
+        if (quickTab === 'attention' && !ATTENTION_STATUSES.has(tabStatus)) return false;
+        if (quickTab === 'resolved' && tabStatus !== 'resolved') return false;
+        if (quickTab === 'failed' && tabStatus !== 'failed') return false;
       }
       if (filters.priority && filters.priority !== b.priority) return false;
       if (filters.source_status && filters.source_status !== b.source_status) return false;
